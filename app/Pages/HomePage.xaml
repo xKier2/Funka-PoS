@@ -25,46 +25,35 @@
                              BorderWidth="0"
                              CornerRadius="0"
                              BackgroundColor="Transparent"
-                             VerticalOptions="Center" />
+                             VerticalOptions="Center"
+                             Clicked="OnMenuClicked" />
                 <Image Grid.Column="1"
                        Source="logo_funka.png"
                        WidthRequest="88" HeightRequest="50"
                        HorizontalOptions="Center" />
             </Grid>
 
-            <!-- Search & filter row: input 317 x 44 (padding 0,14), gap 10, filter 44 x 44 -->
-            <Grid Grid.Row="1" ColumnDefinitions="*,44" ColumnSpacing="10">
-                <Border Grid.Column="0"
-                        HeightRequest="44"
-                        Padding="14,0"
-                        StrokeShape="RoundRectangle 12"
-                        Stroke="{StaticResource BorderDefault}"
-                        StrokeThickness="1"
-                        BackgroundColor="{StaticResource BgSurface}">
-                    <Grid ColumnDefinitions="18,*" ColumnSpacing="10">
-                        <Image Grid.Column="0"
-                               Source="ic_search_ink2.png"
-                               WidthRequest="18" HeightRequest="18"
-                               VerticalOptions="Center" />
-                        <Entry x:Name="searchEntry"
-                               Grid.Column="1"
-                               Placeholder="Search menu..."
-                               Margin="-11,0,0,0"
-                               VerticalOptions="Center"
-                               TextChanged="OnSearchChanged" />
-                    </Grid>
-                </Border>
-                <Border Grid.Column="1"
-                        WidthRequest="44" HeightRequest="44"
-                        StrokeShape="RoundRectangle 12"
-                        Stroke="{StaticResource BorderDefault}"
-                        StrokeThickness="1"
-                        BackgroundColor="{StaticResource BgGlass}"
-                        Shadow="{StaticResource Glass}">
-                    <Image Source="ic_filter_ink.png"
-                           WidthRequest="20" HeightRequest="20" />
-                </Border>
-            </Grid>
+            <!-- Search row: input 371 x 44 (padding 0,14, gap 10) -->
+            <Border Grid.Row="1"
+                    HeightRequest="44"
+                    Padding="14,0"
+                    StrokeShape="RoundRectangle 12"
+                    Stroke="{StaticResource BorderDefault}"
+                    StrokeThickness="1"
+                    BackgroundColor="{StaticResource BgSurface}">
+                <Grid ColumnDefinitions="18,*" ColumnSpacing="10">
+                    <Image Grid.Column="0"
+                           Source="ic_search_ink2.png"
+                           WidthRequest="18" HeightRequest="18"
+                           VerticalOptions="Center" />
+                    <Entry x:Name="searchEntry"
+                           Grid.Column="1"
+                           Placeholder="Search menu..."
+                           Margin="-11,0,0,0"
+                           VerticalOptions="Center"
+                           TextChanged="OnSearchChanged" />
+                </Grid>
+            </Border>
 
             <!-- Category row: 5 equal columns, bubble 56, gap 6, label 11/16 -->
             <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*,*">
@@ -271,6 +260,11 @@
                        HeightRequest="16" VerticalTextAlignment="Center"
                        TextColor="{StaticResource InkMuted}" HorizontalOptions="Center" />
             </VerticalStackLayout>
+            <!-- Tab taps (prototype: instant switch) -->
+            <Button Grid.Column="1" BackgroundColor="Transparent" BorderWidth="0"
+                    CommandParameter="//history" Clicked="OnTabClicked" />
+            <Button Grid.Column="2" BackgroundColor="Transparent" BorderWidth="0"
+                    CommandParameter="//settings" Clicked="OnTabClicked" />
         </Grid>
 
         <!-- ===== Dish sheet layer (covers the whole page) ===== -->
@@ -403,6 +397,145 @@
                                 Clicked="OnAddToOrderClicked" />
                     </VerticalStackLayout>
                 </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ===== Staff Drawer (Figma "Staff Drawer": full screen, padding 32,24,28,24, gap 24, no backdrop) =====
+             Rows: header 36, line, Sold Out, line, Common Allergens, line, Privacy Notice, spacer, footer 79 -->
+        <Grid x:Name="drawerLayer" Grid.RowSpan="3" IsVisible="False"
+              BackgroundColor="{StaticResource BgCanvas}"
+              Padding="24,32,24,28" RowSpacing="24"
+              RowDefinitions="36,1,Auto,1,Auto,1,Auto,*,79">
+
+            <!-- Header: "Funka" Bold 24 + "中国菜" 14 (gap 8, baseline), close button 36 (X 20) -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,36">
+                <HorizontalStackLayout Grid.Column="0" Spacing="8">
+                    <Label Text="Funka" FontFamily="PoppinsBold" FontSize="24"
+                           HeightRequest="36" VerticalTextAlignment="Center"
+                           TextColor="{StaticResource Coral}" VerticalOptions="Start" />
+                    <Label Text="中国菜" FontFamily="PoppinsMedium" FontSize="14"
+                           HeightRequest="17" Margin="0,12,0,0" VerticalTextAlignment="Center"
+                           TextColor="{StaticResource Coral}" VerticalOptions="Start" />
+                </HorizontalStackLayout>
+                <ImageButton Grid.Column="1" Source="ic_x_ink.png"
+                             WidthRequest="36" HeightRequest="36" CornerRadius="18" Padding="8"
+                             BorderWidth="0" BackgroundColor="Transparent"
+                             Clicked="OnCloseDrawerClicked" />
+            </Grid>
+
+            <BoxView Grid.Row="1" Color="{StaticResource BorderHairline}" />
+
+            <!-- Sold Out section (gap 14): title row 23, one row per sold-out product (built in code) -->
+            <VerticalStackLayout Grid.Row="2" Spacing="14">
+                <Grid ColumnDefinitions="*,Auto" HeightRequest="23">
+                    <Label Grid.Column="0" Text="Sold Out" FontFamily="PoppinsSemiBold" FontSize="15"
+                           HeightRequest="23" VerticalTextAlignment="Center" VerticalOptions="Center" />
+                    <Label x:Name="soldOutCountLabel" Grid.Column="1" Text="1 item" FontSize="12"
+                           HeightRequest="18" VerticalTextAlignment="Center" VerticalOptions="Center"
+                           TextColor="{StaticResource InkMuted}" />
+                </Grid>
+                <VerticalStackLayout x:Name="soldOutRows" Spacing="14" />
+            </VerticalStackLayout>
+
+            <BoxView Grid.Row="3" Color="{StaticResource BorderHairline}" />
+
+            <!-- Common Allergens (gap 12): chips wrapped into lines of 363, gap 8 (built in code) -->
+            <VerticalStackLayout Grid.Row="4" Spacing="12">
+                <Label Text="Common Allergens" FontFamily="PoppinsSemiBold" FontSize="15"
+                       HeightRequest="23" VerticalTextAlignment="Center" />
+                <VerticalStackLayout x:Name="allergenLines" Spacing="8" />
+            </VerticalStackLayout>
+
+            <BoxView Grid.Row="5" Color="{StaticResource BorderHairline}" />
+
+            <!-- Privacy Notice (gap 8): title 15 + paragraph 12/19 -->
+            <VerticalStackLayout Grid.Row="6" Spacing="8">
+                <Label Text="Privacy Notice" FontFamily="PoppinsSemiBold" FontSize="15"
+                       HeightRequest="23" VerticalTextAlignment="Center" />
+                <Label Text="Orders and shift activity are stored locally on this terminal in accordance with the Philippine Data Privacy Act of 2012 (RA 10173)."
+                       FontSize="12" LineHeight="1.58" HeightRequest="57"
+                       TextColor="{StaticResource InkSecondary}" />
+            </VerticalStackLayout>
+
+            <!-- Footer (gap 14): Sign Out outline pill 48 + version 11 -->
+            <VerticalStackLayout Grid.Row="8" Spacing="14">
+                <Grid HeightRequest="48">
+                    <Border StrokeShape="RoundRectangle 24"
+                            Stroke="{StaticResource BorderDefault}" StrokeThickness="1"
+                            BackgroundColor="{StaticResource BgSurface}">
+                        <HorizontalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+                            <Image Source="ic_logout_danger.png" WidthRequest="16" HeightRequest="16"
+                                   VerticalOptions="Center" />
+                            <Label Text="Sign Out" FontFamily="PoppinsMedium" FontSize="14"
+                                   HeightRequest="21" VerticalTextAlignment="Center"
+                                   TextColor="{StaticResource Danger}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </Border>
+                    <Button BackgroundColor="Transparent" BorderWidth="0" Clicked="OnSignOutClicked" />
+                </Grid>
+                <Label Text="Funka POS • v1.0" FontSize="11" HeightRequest="17"
+                       VerticalTextAlignment="Center" HorizontalOptions="Center"
+                       TextColor="{StaticResource InkMuted}" />
+            </VerticalStackLayout>
+        </Grid>
+
+        <!-- ===== Sign Out popup (Figma "Sign Out - Popup": 328 x 261 card, padding 26,22,22,22, gap 16;
+             the Border padding adds 1 for the stroke, as Figma lays out inside it) ===== -->
+        <Grid x:Name="signOutLayer" Grid.RowSpan="3" IsVisible="False">
+            <!-- Backdrop 25%: tap outside closes the popup -->
+            <BoxView Color="{StaticResource Backdrop}" />
+            <Button BackgroundColor="Transparent" BorderWidth="0" Clicked="OnCancelSignOutClicked" />
+
+            <Border WidthRequest="328"
+                    Padding="23,27,23,23"
+                    StrokeShape="RoundRectangle 24"
+                    Stroke="{StaticResource BorderDefault}" StrokeThickness="1"
+                    BackgroundColor="{StaticResource BgSurface}"
+                    Shadow="{StaticResource Elevation}"
+                    HorizontalOptions="Center" VerticalOptions="Center">
+                <VerticalStackLayout Spacing="16">
+                    <!-- Icon badge: DangerSoft ring 64, Danger circle 46, log-out icon 20 -->
+                    <Border WidthRequest="64" HeightRequest="64" HorizontalOptions="Center"
+                            StrokeThickness="0" StrokeShape="RoundRectangle 32"
+                            BackgroundColor="{StaticResource DangerSoft}">
+                        <Border WidthRequest="46" HeightRequest="46"
+                                StrokeThickness="0" StrokeShape="RoundRectangle 23"
+                                BackgroundColor="{StaticResource Danger}">
+                            <Image Source="ic_logout_light.png" WidthRequest="20" HeightRequest="20" />
+                        </Border>
+                    </Border>
+                    <!-- Text (gap 6): Bold 19 + Regular 12/18, 268 wide, centred -->
+                    <VerticalStackLayout Spacing="6" WidthRequest="268" HorizontalOptions="Center">
+                        <Label Text="Sign Out?" FontFamily="PoppinsBold" FontSize="19"
+                               HeightRequest="29" VerticalTextAlignment="Center" HorizontalOptions="Center" />
+                        <Label Text="You will return to the staff login screen. Saved orders remain stored locally."
+                               FontSize="12" LineHeight="1.5" HeightRequest="36"
+                               HorizontalTextAlignment="Center"
+                               TextColor="{StaticResource InkSecondary}" />
+                    </VerticalStackLayout>
+                    <!-- Buttons 44 high, gap 10: Cancel (outline) 137, Sign Out (Danger) 135.
+                         Drawn as Border + Label (a WinUI Button draws 2px inside its cell), tapped through a transparent Button. -->
+                    <Grid ColumnDefinitions="137,135" ColumnSpacing="10" HeightRequest="44">
+                        <Border Grid.Column="0" StrokeShape="RoundRectangle 22"
+                                Stroke="{StaticResource BorderDefault}" StrokeThickness="1"
+                                BackgroundColor="{StaticResource BgCanvas}">
+                            <Label Text="Cancel" FontFamily="PoppinsMedium" FontSize="13"
+                                   HeightRequest="20" VerticalTextAlignment="Center"
+                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                        <Button Grid.Column="0" BackgroundColor="Transparent" BorderWidth="0"
+                                Clicked="OnCancelSignOutClicked" />
+                        <Border Grid.Column="1" StrokeShape="RoundRectangle 22" StrokeThickness="0"
+                                BackgroundColor="{StaticResource Danger}">
+                            <Label Text="Sign Out" FontFamily="PoppinsSemiBold" FontSize="13"
+                                   HeightRequest="20" VerticalTextAlignment="Center"
+                                   TextColor="{StaticResource OnBrand}"
+                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                        <Button Grid.Column="1" BackgroundColor="Transparent" BorderWidth="0"
+                                Clicked="OnConfirmSignOutClicked" />
+                    </Grid>
+                </VerticalStackLayout>
             </Border>
         </Grid>
     </Grid>

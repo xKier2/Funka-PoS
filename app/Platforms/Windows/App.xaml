@@ -5,4 +5,11 @@
     xmlns:maui="using:Microsoft.Maui"
     xmlns:local="using:Funka.WinUI">
 
+    <!-- Windows only: hide the WinUI accent underline a focused Entry draws.
+         The Funka inputs draw their own border (design system "Input"), so the extra line isn't in the design. -->
+    <maui:MauiWinUIApplication.Resources>
+        <ResourceDictionary>
+            <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
+        </ResourceDictionary>
+    </maui:MauiWinUIApplication.Resources>
 </maui:MauiWinUIApplication>

@@ -1,0 +1,414 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Funka.Pages.AdminCashiersPage"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{StaticResource BgCanvas}"
+             NavigatedTo="OnNavigatedTo">
+
+    <ContentPage.Resources>
+        <!-- Transparent Button laid over a visual so the visual can be tapped -->
+        <Style x:Key="TapArea" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="BorderWidth" Value="0" />
+            <Setter Property="Text" Value="" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+
+        <!-- Stat card: r14, padding 12/14 inside the 1px stroke, gap 3 -->
+        <Style x:Key="StatCard" TargetType="Border">
+            <Setter Property="HeightRequest" Value="73" />
+            <Setter Property="Padding" Value="14,12" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+            <Setter Property="Stroke" Value="{StaticResource BorderDefault}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="BackgroundColor" Value="{StaticResource BgSurface}" />
+        </Style>
+        <!-- Stat number Bold 18/27 and caption Medium 11/17 muted -->
+        <Style x:Key="StatNumber" TargetType="Label">
+            <Setter Property="FontFamily" Value="PoppinsBold" />
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="HeightRequest" Value="27" />
+            <Setter Property="VerticalTextAlignment" Value="Center" />
+            <Setter Property="VerticalOptions" Value="Center" />
+        </Style>
+        <Style x:Key="SmallMedium" TargetType="Label">
+            <Setter Property="FontFamily" Value="PoppinsMedium" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="HeightRequest" Value="17" />
+            <Setter Property="VerticalTextAlignment" Value="Center" />
+            <Setter Property="TextColor" Value="{StaticResource InkMuted}" />
+        </Style>
+
+        <!-- Popup input: 44 high, r12, padding 0/14, canvas fill, 1px stroke -->
+        <Style x:Key="PopupInput" TargetType="Border">
+            <Setter Property="HeightRequest" Value="44" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+            <Setter Property="Stroke" Value="{StaticResource BorderDefault}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="BackgroundColor" Value="{StaticResource BgCanvas}" />
+        </Style>
+        <!-- The Windows Entry has 11 of its own left padding: the -11 margin puts its text 10 after the icon -->
+        <Style x:Key="PopupEntry" TargetType="Entry">
+            <Setter Property="FontFamily" Value="PoppinsRegular" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="-11,0,0,0" />
+            <Setter Property="VerticalOptions" Value="Center" />
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="Label">
+            <Setter Property="FontFamily" Value="PoppinsMedium" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="HeightRequest" Value="17" />
+            <Setter Property="VerticalTextAlignment" Value="Center" />
+            <Setter Property="TextColor" Value="{StaticResource InkSecondary}" />
+        </Style>
+    </ContentPage.Resources>
+
+    <!-- Figma "Admin - Cashiers": header 80 + hairline 1, content 676, navbar hairline 1 + bar 65 -->
+    <Grid RowDefinitions="80,1,*,1,65">
+
+        <!-- ===== Header (padding 18,20,14,20; space between) ===== -->
+        <Grid Grid.Row="0" Padding="20,18,20,14" ColumnDefinitions="*,Auto,44"
+              BackgroundColor="{StaticResource BgSurface}">
+            <!-- Title stack (gap 2): Bold 19/29, Regular 11/17 muted -->
+            <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                <Label Text="Cashier Accounts" FontFamily="PoppinsBold" FontSize="19"
+                       HeightRequest="29" VerticalTextAlignment="Center" />
+                <Label Text="Pre-provisioned Employee ID access" FontFamily="PoppinsRegular" FontSize="11"
+                       HeightRequest="17" VerticalTextAlignment="Center" TextColor="{StaticResource InkMuted}" />
+            </VerticalStackLayout>
+            <!-- "+ Add Staff" pill 106 x 36 (padding 9,16,9,14, plus 14, gap 5, SemiBold 12) -->
+            <Grid Grid.Column="1" WidthRequest="106" HeightRequest="36" VerticalOptions="Center">
+                <Border BackgroundColor="{StaticResource Coral}" StrokeThickness="0" StrokeShape="RoundRectangle 18" />
+                <HorizontalStackLayout Spacing="5" Padding="14,0,16,0" VerticalOptions="Center">
+                    <Image Source="ic_plus_light.png" WidthRequest="14" HeightRequest="14" VerticalOptions="Center" />
+                    <Label Text="Add Staff" FontFamily="PoppinsSemiBold" FontSize="12" HeightRequest="18"
+                           VerticalTextAlignment="Center" VerticalOptions="Center" TextColor="{StaticResource OnBrand}" />
+                </HorizontalStackLayout>
+                <Button Style="{StaticResource TapArea}" Clicked="OnAddStaffClicked" />
+            </Grid>
+            <!-- Sign Out (not in Figma): DS IconButton look at the pill's 36 height, 8 after the pill -->
+            <Grid Grid.Column="2" WidthRequest="36" HeightRequest="36"
+                  HorizontalOptions="End" VerticalOptions="Center">
+                <Border BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}"
+                        StrokeThickness="1" StrokeShape="RoundRectangle 18" />
+                <Image Source="ic_logout_danger.png" WidthRequest="16" HeightRequest="16"
+                       HorizontalOptions="Center" VerticalOptions="Center" />
+                <Button Style="{StaticResource TapArea}" Clicked="OnSignOutClicked" />
+            </Grid>
+        </Grid>
+        <BoxView Grid.Row="1" Color="{StaticResource BorderHairline}" />
+
+        <!-- ===== Content (padding 18,20,20,20; gap 18). The list's last card carries 12 of the bottom 20. ===== -->
+        <ScrollView Grid.Row="2">
+            <VerticalStackLayout Padding="20,18,20,8" Spacing="18">
+
+                <!-- Stat cards: 3 x 117, gap 10 -->
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                    <Border Grid.Column="0" Style="{StaticResource StatCard}">
+                        <VerticalStackLayout Spacing="3">
+                            <HorizontalStackLayout Spacing="6" HeightRequest="27">
+                                <BoxView WidthRequest="7" HeightRequest="7" CornerRadius="3.5"
+                                         Color="{StaticResource Success}" VerticalOptions="Center" />
+                                <Label x:Name="activeCountLabel" Text="0" Style="{StaticResource StatNumber}"
+                                       TextColor="{StaticResource Success}" />
+                            </HorizontalStackLayout>
+                            <Label Text="Active" Style="{StaticResource SmallMedium}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource StatCard}">
+                        <VerticalStackLayout Spacing="3">
+                            <Label x:Name="totalCountLabel" Text="0" Style="{StaticResource StatNumber}" />
+                            <Label Text="Total Staff" Style="{StaticResource SmallMedium}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource StatCard}">
+                        <VerticalStackLayout Spacing="3">
+                            <Label x:Name="disabledCountLabel" Text="0" Style="{StaticResource StatNumber}"
+                                   TextColor="{StaticResource InkMuted}" />
+                            <Label Text="Disabled" Style="{StaticResource SmallMedium}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+
+                <!-- Search 44 high (padding 0,14; icon 16; gap 10) -->
+                <Border HeightRequest="44" Padding="14,0"
+                        StrokeShape="RoundRectangle 12" Stroke="{StaticResource BorderDefault}" StrokeThickness="1"
+                        BackgroundColor="{StaticResource BgSurface}">
+                    <Grid ColumnDefinitions="16,*" ColumnSpacing="10">
+                        <Image Source="ic_search_muted.png" WidthRequest="16" HeightRequest="16" VerticalOptions="Center" />
+                        <Entry x:Name="searchEntry" Grid.Column="1" Style="{StaticResource PopupEntry}"
+                               Placeholder="Search Employee ID or full name..."
+                               TextChanged="OnSearchChanged" />
+                    </Grid>
+                </Border>
+
+                <!-- Staff directory (gap 12) -->
+                <VerticalStackLayout Spacing="12">
+                    <Grid HeightRequest="17" ColumnDefinitions="*,Auto">
+                        <!-- SemiBold 11, letter spacing 0.5px = 0.73 in MAUI units -->
+                        <Label Text="STAFF DIRECTORY" FontFamily="PoppinsSemiBold" FontSize="11" CharacterSpacing="0.73"
+                               HeightRequest="17" VerticalTextAlignment="Center" TextColor="{StaticResource InkSecondary}" />
+                        <Label x:Name="accountCountLabel" Grid.Column="1" Text="0 accounts" Style="{StaticResource SmallMedium}" />
+                    </Grid>
+
+                    <!-- Staff cards 128 high, gap 12. Windows puts CollectionView spacing on every side, so spacing is 0
+                         and every item carries the gap as bottom padding. The 12 side padding (and the -12 margin)
+                         keeps the card shadow from being clipped. HeightRequest is set in code: 140 per card. -->
+                    <CollectionView x:Name="staffList" SelectionMode="None" Margin="-12,0">
+                        <CollectionView.ItemsLayout>
+                            <LinearItemsLayout Orientation="Vertical" ItemSpacing="0" />
+                        </CollectionView.ItemsLayout>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Padding="12,0,12,12">
+                                    <!-- Staff card: r18, padding 14/16 inside the stroke, gap 12 -->
+                                    <Border HeightRequest="128" Padding="16,14"
+                                            StrokeShape="RoundRectangle 18" Stroke="{StaticResource BorderDefault}" StrokeThickness="1"
+                                            BackgroundColor="{StaticResource BgSurface}" Shadow="{StaticResource Elevation}">
+                                        <VerticalStackLayout Spacing="12">
+
+                                            <!-- Identity row 42: avatar 42, gap 12, name/ID + last sign-in (gap 3) -->
+                                            <Grid HeightRequest="42" ColumnDefinitions="42,*" ColumnSpacing="12">
+                                                <Border WidthRequest="42" HeightRequest="42" StrokeThickness="0"
+                                                        StrokeShape="RoundRectangle 12" BackgroundColor="{Binding AvatarColor}">
+                                                    <Label Text="{Binding Initials}" FontFamily="PoppinsBold" FontSize="13"
+                                                           HeightRequest="20" VerticalTextAlignment="Center"
+                                                           HorizontalOptions="Center" VerticalOptions="Center"
+                                                           TextColor="{Binding InitialsColor}" />
+                                                </Border>
+                                                <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                                                    <HorizontalStackLayout Spacing="8" HeightRequest="21">
+                                                        <Label Text="{Binding Name}" FontFamily="PoppinsSemiBold" FontSize="14"
+                                                               HeightRequest="21" MaximumWidthRequest="212" LineBreakMode="TailTruncation"
+                                                               VerticalTextAlignment="Center" VerticalOptions="Center"
+                                                               TextColor="{Binding NameColor}" />
+                                                        <!-- ID tag: padding 2,7, r6, Medium 10/15 -->
+                                                        <Border HeightRequest="19" Padding="7,0" StrokeThickness="0"
+                                                                StrokeShape="RoundRectangle 6" VerticalOptions="Center"
+                                                                BackgroundColor="{StaticResource BgSubtle}">
+                                                            <Label Text="{Binding Code}" FontFamily="PoppinsMedium" FontSize="10"
+                                                                   HeightRequest="15" VerticalTextAlignment="Center" VerticalOptions="Center"
+                                                                   TextColor="{StaticResource InkSecondary}" />
+                                                        </Border>
+                                                    </HorizontalStackLayout>
+                                                    <Label Text="{Binding LastSignIn}" FontFamily="PoppinsRegular" FontSize="11"
+                                                           HeightRequest="17" VerticalTextAlignment="Center"
+                                                           TextColor="{StaticResource InkMuted}" />
+                                                </VerticalStackLayout>
+                                            </Grid>
+
+                                            <BoxView HeightRequest="1" Color="{StaticResource BorderHairline}" />
+
+                                            <!-- Controls row 31: toggle + status badge (gap 10), Reset Password pill -->
+                                            <Grid HeightRequest="31" ColumnDefinitions="*,Auto">
+                                                <HorizontalStackLayout Grid.Column="0" Spacing="10" VerticalOptions="Center">
+                                                    <!-- Toggle track 40 x 22 (padding 3), knob 16 -->
+                                                    <Grid WidthRequest="40" HeightRequest="22">
+                                                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 11" Padding="3,0"
+                                                                BackgroundColor="{Binding TrackColor}">
+                                                            <BoxView WidthRequest="16" HeightRequest="16" CornerRadius="8"
+                                                                     HorizontalOptions="Start" VerticalOptions="Center"
+                                                                     TranslationX="{Binding KnobX}"
+                                                                     Color="{StaticResource BgSurface}" />
+                                                        </Border>
+                                                        <Button Style="{StaticResource TapArea}" CommandParameter="{Binding .}"
+                                                                Clicked="OnToggleClicked" />
+                                                    </Grid>
+                                                    <!-- Status badge: padding 3,8, pill, SemiBold 10/15 -->
+                                                    <Border HeightRequest="21" Padding="8,0" StrokeThickness="0"
+                                                            StrokeShape="RoundRectangle 10.5" VerticalOptions="Center"
+                                                            BackgroundColor="{Binding BadgeBackground}">
+                                                        <Label Text="{Binding BadgeText}" FontFamily="PoppinsSemiBold" FontSize="10"
+                                                               HeightRequest="15" VerticalTextAlignment="Center" VerticalOptions="Center"
+                                                               TextColor="{Binding BadgeColor}" />
+                                                    </Border>
+                                                </HorizontalStackLayout>
+                                                <!-- Reset Password pill 130 x 31: padding 6,12,6,11 inside the stroke, lock 12, gap 5 -->
+                                                <Grid Grid.Column="1" WidthRequest="130" HeightRequest="31">
+                                                    <Border StrokeShape="RoundRectangle 15.5" Stroke="{StaticResource BorderDefault}"
+                                                            StrokeThickness="1" Padding="11,0,12,0"
+                                                            BackgroundColor="{StaticResource BgCanvas}">
+                                                        <HorizontalStackLayout Spacing="5" VerticalOptions="Center">
+                                                            <Image Source="ic_lock_ink.png" WidthRequest="12" HeightRequest="12"
+                                                                   VerticalOptions="Center" />
+                                                            <Label Text="Reset Password" FontFamily="PoppinsSemiBold" FontSize="11"
+                                                                   HeightRequest="17" VerticalTextAlignment="Center" VerticalOptions="Center" />
+                                                        </HorizontalStackLayout>
+                                                    </Border>
+                                                    <Button Style="{StaticResource TapArea}" CommandParameter="{Binding .}"
+                                                            Clicked="OnResetClicked" />
+                                                </Grid>
+                                            </Grid>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <!-- Empty state (not in Figma): one muted line where the first card would be -->
+                    <Label x:Name="emptyLabel" IsVisible="False" Text="No accounts found"
+                           FontFamily="PoppinsRegular" FontSize="12" HeightRequest="18"
+                           TextColor="{StaticResource InkMuted}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- ===== Admin bottom navbar: hairline 1 + bar 65 (padding 10,16,14,16), 3 tabs (icon 20, gap 4, 11/17) ===== -->
+        <BoxView Grid.Row="3" Color="{StaticResource BorderHairline}" />
+        <Grid Grid.Row="4" Padding="16,10,16,14" ColumnDefinitions="*,*,*"
+              BackgroundColor="{StaticResource BgSurface}">
+            <VerticalStackLayout Grid.Column="0" Spacing="4" HorizontalOptions="Center" VerticalOptions="Center">
+                <Image Source="ic_utensils_muted.png" WidthRequest="20" HeightRequest="20" />
+                <Label Text="Products" Style="{StaticResource SmallMedium}" HorizontalOptions="Center" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="1" Spacing="4" HorizontalOptions="Center" VerticalOptions="Center">
+                <Image Source="ic_trendingup_muted.png" WidthRequest="20" HeightRequest="20" />
+                <Label Text="Revenue" Style="{StaticResource SmallMedium}" HorizontalOptions="Center" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="2" Spacing="4" HorizontalOptions="Center" VerticalOptions="Center">
+                <Image Source="ic_users_coral.png" WidthRequest="20" HeightRequest="20" />
+                <Label Text="Cashiers" FontFamily="PoppinsSemiBold" FontSize="11" HeightRequest="17"
+                       VerticalTextAlignment="Center" TextColor="{StaticResource Coral}" HorizontalOptions="Center" />
+            </VerticalStackLayout>
+            <!-- Tab taps (prototype: instant switch) -->
+            <Button Grid.Column="0" Style="{StaticResource TapArea}" CommandParameter="//admin-products" Clicked="OnTabClicked" />
+            <Button Grid.Column="1" Style="{StaticResource TapArea}" CommandParameter="//admin-revenue" Clicked="OnTabClicked" />
+        </Grid>
+
+        <!-- ===== Add Cashier popup (OVERLAY, DISSOLVE 200ms ease-in-out). Also used for Reset Password. ===== -->
+        <Grid x:Name="popupLayer" Grid.RowSpan="5" IsVisible="False">
+            <!-- Backdrop #000 @ 25%: a tap outside the card closes it -->
+            <Button BackgroundColor="{StaticResource Backdrop}" BorderWidth="0" CornerRadius="0" Text=""
+                    Clicked="OnClosePopupClicked" />
+
+            <!-- Card 356 wide, r24, padding 22 inside the stroke, gap 18 -->
+            <Border WidthRequest="356" HorizontalOptions="Center" VerticalOptions="Center" Padding="22"
+                    BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 24" Shadow="{StaticResource Elevation}">
+                <VerticalStackLayout Spacing="18">
+
+                    <!-- Heading 46: title SemiBold 18/27 + subtitle 11/17 (gap 2), close 32 -->
+                    <Grid HeightRequest="46" ColumnDefinitions="*,32">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                            <Label x:Name="popupTitle" Text="Add Cashier" FontFamily="PoppinsSemiBold" FontSize="18"
+                                   HeightRequest="27" VerticalTextAlignment="Center" />
+                            <Label x:Name="popupSubtitle" Text="Assign a new Employee ID &amp; password"
+                                   FontFamily="PoppinsRegular" FontSize="11" HeightRequest="17" VerticalTextAlignment="Center"
+                                   LineBreakMode="TailTruncation" TextColor="{StaticResource InkMuted}" />
+                        </VerticalStackLayout>
+                        <ImageButton Grid.Column="1" Source="ic_x_ink2.png" Clicked="OnClosePopupClicked"
+                                     WidthRequest="32" HeightRequest="32" Padding="8.5" CornerRadius="16"
+                                     BackgroundColor="{StaticResource BgSubtle}" VerticalOptions="Start" />
+                    </Grid>
+
+                    <!-- Fields (gap 14); each: label 17, gap 6, input 44 -->
+                    <VerticalStackLayout Spacing="14">
+                        <VerticalStackLayout x:Name="idField" Spacing="6">
+                            <Label Text="Employee ID" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource PopupInput}">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="10">
+                                    <Image Source="ic_idbadge_muted.png" WidthRequest="16" HeightRequest="16" VerticalOptions="Center" />
+                                    <Entry x:Name="idEntry" Grid.Column="1" Style="{StaticResource PopupEntry}"
+                                           Placeholder="e.g. EMP-0107" Completed="OnIdCompleted" />
+                                </Grid>
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout x:Name="nameField" Spacing="6">
+                            <Label Text="Full Name" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource PopupInput}">
+                                <Grid ColumnDefinitions="16,*" ColumnSpacing="10">
+                                    <Image Source="ic_users_muted.png" WidthRequest="16" HeightRequest="16" VerticalOptions="Center" />
+                                    <Entry x:Name="nameEntry" Grid.Column="1" Style="{StaticResource PopupEntry}"
+                                           Placeholder="e.g. Kier Gabriel Tongol" Completed="OnNameCompleted" />
+                                </Grid>
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Spacing="6">
+                            <Label x:Name="passwordLabel" Text="Password" Style="{StaticResource FieldLabel}" />
+                            <!-- Lock 15, gap 10 -->
+                            <Border Style="{StaticResource PopupInput}">
+                                <Grid ColumnDefinitions="15,*" ColumnSpacing="10">
+                                    <Image Source="ic_lock_muted.png" WidthRequest="15" HeightRequest="15" VerticalOptions="Center" />
+                                    <Entry x:Name="passwordEntry" Grid.Column="1" Style="{StaticResource PopupEntry}"
+                                           IsPassword="True" Placeholder="Password" Completed="OnPasswordCompleted" />
+                                </Grid>
+                            </Border>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+
+                    <!-- Buttons 46: Cancel 96 outline, gap 10, coral CTA fills the rest -->
+                    <Grid HeightRequest="46" ColumnDefinitions="96,*" ColumnSpacing="10">
+                        <Grid Grid.Column="0">
+                            <Border BackgroundColor="{StaticResource BgCanvas}" Stroke="{StaticResource BorderDefault}"
+                                    StrokeThickness="1" StrokeShape="RoundRectangle 23" />
+                            <Label Text="Cancel" FontFamily="PoppinsMedium" FontSize="13" HeightRequest="20"
+                                   VerticalTextAlignment="Center" HorizontalOptions="Center" VerticalOptions="Center" />
+                            <Button Style="{StaticResource TapArea}" Clicked="OnClosePopupClicked" />
+                        </Grid>
+                        <Grid Grid.Column="1">
+                            <Border BackgroundColor="{StaticResource Coral}" StrokeThickness="0" StrokeShape="RoundRectangle 23" />
+                            <Label x:Name="saveLabel" Text="Create Account" FontFamily="PoppinsSemiBold" FontSize="13"
+                                   HeightRequest="20" VerticalTextAlignment="Center" TextColor="{StaticResource OnBrand}"
+                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                            <Button x:Name="saveButton" Style="{StaticResource TapArea}" Clicked="OnSaveClicked" />
+                        </Grid>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+
+        <!-- ===== Sign Out popup ("Sign Out - Popup"): OVERLAY centred, DISSOLVE 200ms ease-in-out ===== -->
+        <Grid x:Name="signOutLayer" Grid.RowSpan="5" IsVisible="False">
+            <!-- Backdrop #000 @ 25%: a tap outside the card closes it (instant) -->
+            <Button BackgroundColor="{StaticResource Backdrop}" BorderWidth="0" CornerRadius="0" Text=""
+                    Clicked="OnCloseSignOutClicked" />
+
+            <!-- Card 328 wide, r24, padding 26,22,22,22 (stroke inside), gap 16 -->
+            <Border WidthRequest="328" HorizontalOptions="Center" VerticalOptions="Center" Padding="22,26,22,22"
+                    BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 24" Shadow="{StaticResource Elevation}">
+                <VerticalStackLayout Spacing="16">
+
+                    <!-- Badge: 64 DangerSoft ring, 46 Danger circle, log-out icon 20 -->
+                    <Grid WidthRequest="64" HeightRequest="64" HorizontalOptions="Center">
+                        <Border BackgroundColor="{StaticResource DangerSoft}" StrokeThickness="0" StrokeShape="RoundRectangle 32" />
+                        <Border WidthRequest="46" HeightRequest="46" HorizontalOptions="Center" VerticalOptions="Center"
+                                BackgroundColor="{StaticResource Danger}" StrokeThickness="0" StrokeShape="RoundRectangle 23">
+                            <Image Source="ic_logout_light.png" WidthRequest="20" HeightRequest="20" />
+                        </Border>
+                    </Grid>
+
+                    <!-- Text 268 wide, gap 6: Bold 19/29 and Regular 12/18 secondary (2 lines, no letter spacing) -->
+                    <VerticalStackLayout WidthRequest="268" HorizontalOptions="Center" Spacing="6">
+                        <Label Text="Sign Out?" FontFamily="PoppinsBold" FontSize="19" HeightRequest="29"
+                               HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                        <Label Text="You will return to the staff login screen. Saved orders remain stored locally."
+                               FontFamily="PoppinsRegular" FontSize="12" HeightRequest="36"
+                               HorizontalTextAlignment="Center" TextColor="{StaticResource InkSecondary}" />
+                    </VerticalStackLayout>
+
+                    <!-- Buttons 44: Cancel 137 outline, gap 10, Sign Out 135 danger -->
+                    <Grid HeightRequest="44" ColumnDefinitions="137,135" ColumnSpacing="10">
+                        <Grid Grid.Column="0">
+                            <Border BackgroundColor="{StaticResource BgCanvas}" Stroke="{StaticResource BorderDefault}"
+                                    StrokeThickness="1" StrokeShape="RoundRectangle 22" />
+                            <Label Text="Cancel" FontFamily="PoppinsMedium" FontSize="13" HeightRequest="20"
+                                   VerticalTextAlignment="Center" HorizontalOptions="Center" VerticalOptions="Center" />
+                            <Button x:Name="signOutCancelButton" Style="{StaticResource TapArea}" Clicked="OnCloseSignOutClicked" />
+                        </Grid>
+                        <Grid Grid.Column="1">
+                            <Border BackgroundColor="{StaticResource Danger}" StrokeThickness="0" StrokeShape="RoundRectangle 22" />
+                            <Label Text="Sign Out" FontFamily="PoppinsSemiBold" FontSize="13" HeightRequest="20"
+                                   VerticalTextAlignment="Center" TextColor="{StaticResource OnBrand}"
+                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                            <Button Style="{StaticResource TapArea}" Clicked="OnConfirmSignOutClicked" />
+                        </Grid>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+    </Grid>
+</ContentPage>

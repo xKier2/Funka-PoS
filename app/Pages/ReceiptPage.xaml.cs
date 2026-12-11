@@ -69,7 +69,7 @@ public partial class ReceiptPage : ContentPage
 	private async void OnNavigatedTo(object sender, NavigatedToEventArgs e)
 	{
 		// Load the paid order back from SQLite.
-		var order = await App.Db.GetOrder(App.Order.LastSavedOrderId);
+		var order = await App.Db.GetOrder(App.Order.ReceiptOrderId);
 		if (order == null)
 		{
 			await DisplayAlertAsync("Error", App.Db.StatusMessage, "OK");
@@ -100,10 +100,23 @@ public partial class ReceiptPage : ContentPage
 		VatLabel.Text = $"₱{order.VatAmount:N2}";
 		TotalLabel.Text = $"₱{order.TotalAmount:N2}";
 		ReceiptCodeLabel.Text = order.ReceiptCode;
+
+		// Figma "E-Receipt - Order History": only Share Receipt (full width), and the QR card
+		// fills the space down to it (282 with two order lines; each extra line takes 28 of it).
+		bool fromHistory = App.Order.ReceiptFromHistory;
+		NewOrderButton.IsVisible = !fromHistory;
+		Grid.SetColumnSpan(ShareButton, fromHistory ? 2 : 1);
+		QrCard.HeightRequest = fromHistory ? Math.Max(214, 282 - (lines.Count - 2) * 28) : -1;
 	}
 
 	private async void OnBackClicked(object sender, EventArgs e)
 	{
+		// From Order History: back to the list, the order in progress is kept
+		if (App.Order.ReceiptFromHistory)
+		{
+			await Shell.Current.GoToAsync("..", false);
+			return;
+		}
 		await StartNewOrder();
 	}
 

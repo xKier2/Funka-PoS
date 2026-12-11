@@ -109,6 +109,13 @@ public partial class HomePage : ContentPage
 		orderTotalDecLabel.Text = (total - Math.Floor(total)).ToString(".00");
 	}
 
+	// Bottom navbar: Order History / Settings tabs
+	private async void OnTabClicked(object sender, EventArgs e)
+	{
+		Button button = (Button)sender;
+		await Shell.Current.GoToAsync((string)button.CommandParameter, false);
+	}
+
 	private async void OnActiveOrderClicked(object sender, EventArgs e)
 	{
 		await Shell.Current.GoToAsync("confirm", false);
@@ -444,6 +451,191 @@ public partial class HomePage : ContentPage
 		RefreshActiveOrderBar();
 	}
 
+	// ===================== Staff Drawer =====================
+
+	// Figma's chip order; any other allergen follows alphabetically
+	static readonly string[] AllergenOrder = { "Soy", "Gluten", "Sesame", "Peanut", "Peanuts", "Chili Oil", "Dairy", "Egg" };
+
+	private async void OnMenuClicked(object sender, EventArgs e)
+	{
+		// Figma: MOVE_IN from the left, 250ms EASE_OUT, no backdrop
+		await LoadDrawer();
+		drawerLayer.TranslationX = -411;
+		drawerLayer.IsVisible = true;
+		await drawerLayer.TranslateTo(0, 0, 250, Easing.CubicOut);
+	}
+
+	private void OnCloseDrawerClicked(object sender, EventArgs e)
+	{
+		// Figma: close is instant
+		drawerLayer.IsVisible = false;
+	}
+
+	/// <summary>Reloads the sold-out products and the allergen list from SQLite.</summary>
+	private async Task LoadDrawer()
+	{
+		try
+		{
+			List<Data.MenuItems> products = await App.Db.GetAdminProducts();
+			List<Data.Categories> categories = await App.Db.GetCategories();
+
+			// --- Sold Out ---
+			List<Data.MenuItems> soldOut = products.Where(p => !p.IsAvailable).ToList();
+			soldOutCountLabel.Text = soldOut.Count == 1 ? "1 item" : $"{soldOut.Count} items";
+			soldOutRows.Children.Clear();
+			if (soldOut.Count == 0)
+			{
+				// Not in Figma: shown when every dish is available
+				soldOutRows.Children.Add(new Label
+				{
+					Text = "All dishes available",
+					FontSize = 12,
+					HeightRequest = 18,
+					VerticalTextAlignment = TextAlignment.Center,
+					TextColor = Res("InkMuted")
+				});
+			}
+			foreach (Data.MenuItems item in soldOut)
+			{
+				Data.Categories? category = categories.FirstOrDefault(c => c.Id == item.CategoryId);
+				soldOutRows.Children.Add(MakeSoldOutRow(item, category != null ? category.Name : ""));
+			}
+
+			// --- Common Allergens: union over the menu, Figma order first ---
+			List<string> allergens = new List<string>();
+			foreach (Data.MenuItems item in products)
+				foreach (string allergen in Data.FunkaDatabase.GetAllergens(item))
+					if (!allergens.Contains(allergen))
+						allergens.Add(allergen);
+			List<string> ordered = AllergenOrder.Where(a => allergens.Contains(a)).ToList();
+			ordered.AddRange(allergens.Where(a => !AllergenOrder.Contains(a)).OrderBy(a => a));
+
+			// Wrap the chips into lines that fit 363 wide (rough width: ~6 per character + 24 padding)
+			allergenLines.Children.Clear();
+			HorizontalStackLayout line = new HorizontalStackLayout { Spacing = 8 };
+			double lineWidth = 0;
+			foreach (string allergen in ordered)
+			{
+				double chipWidth = allergen.Length * 6 + 24;
+				if (lineWidth > 0 && lineWidth + 8 + chipWidth > 363)
+				{
+					allergenLines.Children.Add(line);
+					line = new HorizontalStackLayout { Spacing = 8 };
+					lineWidth = 0;
+				}
+				line.Children.Add(MakeAllergenChip(allergen));
+				lineWidth += (lineWidth > 0 ? 8 : 0) + chipWidth;
+			}
+			allergenLines.Children.Add(line);
+		}
+		catch (Exception ex)
+		{
+			await DisplayAlertAsync("Error", "Could not load the drawer. " + ex.Message, "OK");
+		}
+	}
+
+	/// <summary>Sold-out row: image 40 (55%), name 14 + category 12 (gap 2), "Unavailable" at the right; gap 12.</summary>
+	private Grid MakeSoldOutRow(Data.MenuItems item, string categoryName)
+	{
+		Grid row = new Grid { HeightRequest = 41, ColumnSpacing = 12 };
+		row.ColumnDefinitions.Add(new ColumnDefinition { Width = 40 });
+		row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Star });
+		row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+		Image image = new Image
+		{
+			Source = item.ImageKey,
+			WidthRequest = 40,
+			HeightRequest = 40,
+			Opacity = 0.55,
+			Aspect = Aspect.AspectFit,
+			VerticalOptions = LayoutOptions.Center
+		};
+
+		VerticalStackLayout text = new VerticalStackLayout { Spacing = 2 };
+		text.Children.Add(new Label
+		{
+			Text = item.Name,
+			FontFamily = "PoppinsMedium",
+			FontSize = 14,
+			HeightRequest = 21,
+			VerticalTextAlignment = TextAlignment.Center
+		});
+		text.Children.Add(new Label
+		{
+			Text = categoryName,
+			FontSize = 12,
+			HeightRequest = 18,
+			VerticalTextAlignment = TextAlignment.Center,
+			TextColor = Res("InkMuted")
+		});
+
+		Label unavailable = new Label
+		{
+			Text = "Unavailable",
+			FontSize = 12,
+			HeightRequest = 18,
+			VerticalTextAlignment = TextAlignment.Center,
+			VerticalOptions = LayoutOptions.Center,
+			TextColor = Res("InkMuted")
+		};
+
+		row.Add(image, 0, 0);
+		row.Add(text, 1, 0);
+		row.Add(unavailable, 2, 0);
+		return row;
+	}
+
+	/// <summary>Allergen chip: BgSubtle pill, padding 5,12, Regular 12/18 secondary text.</summary>
+	private Border MakeAllergenChip(string text)
+	{
+		return new Border
+		{
+			Padding = new Thickness(12, 5),
+			StrokeThickness = 0,
+			StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
+			BackgroundColor = Res("BgSubtle"),
+			Content = new Label
+			{
+				Text = text,
+				FontSize = 12,
+				HeightRequest = 18,
+				VerticalTextAlignment = TextAlignment.Center,
+				TextColor = Res("InkSecondary")
+			}
+		};
+	}
+
+	// ----- Sign Out popup (Figma: DISSOLVE 200ms, backdrop 25%, tap outside closes) -----
+
+	private async void OnSignOutClicked(object sender, EventArgs e)
+	{
+		signOutLayer.Opacity = 0;
+		signOutLayer.IsVisible = true;
+		await signOutLayer.FadeTo(1, Motion.Dissolve, Motion.InOut);
+	}
+
+	private void OnCancelSignOutClicked(object sender, EventArgs e)
+	{
+		signOutLayer.IsVisible = false;
+	}
+
+	private async void OnConfirmSignOutClicked(object sender, EventArgs e)
+	{
+		try
+		{
+			// Close both layers first so Home is clean for the next cashier
+			signOutLayer.IsVisible = false;
+			drawerLayer.IsVisible = false;
+			await App.Order.SignOut();
+			await Shell.Current.GoToAsync("//login", false);
+		}
+		catch (Exception ex)
+		{
+			await DisplayAlertAsync("Error", "Could not sign out. " + ex.Message, "OK");
+		}
+	}
+
 	// Looks up a color token from Colors.xaml (or this page's resources)
 	private Color Res(string key)
 	{
@@ -465,6 +657,19 @@ public partial class HomePage : ContentPage
 			dishSheet.TranslationY = 0;
 			sheetBackdrop.Opacity = 1;
 			sheetLayer.IsVisible = true;
+		}
+		else if (state == "drawer" || state == "signout")
+		{
+			// Staff Drawer open (and the Sign Out popup), without animations
+			await ShowProducts();
+			await LoadDrawer();
+			drawerLayer.TranslationX = 0;
+			drawerLayer.IsVisible = true;
+			if (state == "signout")
+			{
+				signOutLayer.Opacity = 1;
+				signOutLayer.IsVisible = true;
+			}
 		}
 		else if (state != "")
 		{

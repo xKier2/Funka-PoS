@@ -40,3 +40,18 @@ Within the code-style limits in ../SPEC.md, nothing is eyeballed: every number c
    centered popup: (823 - h) / 2). Then look at `<you>_<screen>_side.png` and `<you>_<screen>_overlay.png` with the Read tool.
 4. Fix and repeat. Done when edges, gaps and element positions line up within ~1px. The only accepted differences are glyph
    shapes and widths from the missing Poppins font (positions of the text boxes must still match).
+
+## Windows trap: horizontal CollectionView rows
+A horizontal CollectionView on Windows lays each item in a list row about 40px high and centres it,
+so a shorter item (e.g. a 31px chip) is drawn low and clipped. Fix used on AdminProductsPage:
+`HeightRequest="40"` on the CollectionView with a negative vertical Margin that puts the item back on
+the Figma row (31px chips: `Margin="0,-4.5"`).
+
+## Windows traps found on the admin pages
+- MAUI's Border puts its stroke inside the Padding, so Padding = Figma `pad` exactly (not pad+1),
+  even though Figma's children sit at pad+1.
+- Windows draws a keyboard-focus box around the first Button on a page after load. Call
+  `<firstButton>.Unfocus()` after loading if it shows up in a capture.
+- An Image with HorizontalOptions/VerticalOptions="Center" in a Grid is NOT scaled up past the
+  SVG's own size (a 16-unit SVG stays 16 even with WidthRequest 20). Put it as the content of a
+  Border (or another fixed-size parent) without Center options instead.

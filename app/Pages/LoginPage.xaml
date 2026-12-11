@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Funka.Pages.LoginPage"
+             Shell.NavBarIsVisible="False"
+             NavigatedTo="OnNavigatedTo">
+
+    <ContentPage.Resources>
+        <!-- Transparent Button laid over a visual so the visual can be tapped -->
+        <Style x:Key="TapArea" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="BorderWidth" Value="0" />
+            <Setter Property="Text" Value="" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid>
+        <!-- Light Mode LowPoly Food Pattern: fills the whole 411 x 823 frame -->
+        <Image Source="pattern_lowpoly_light.jpg" Aspect="AspectFill" />
+
+        <!-- Frame: vertical, padding 44/20/26/20, centred. The two spacer rows share the free space. -->
+        <Grid Padding="20,44,20,26" RowDefinitions="*,149,26,Auto,*,50.5">
+
+            <!-- ===== Brand Hero (gap 10) ===== -->
+            <VerticalStackLayout Grid.Row="1" Spacing="10" HorizontalOptions="Center">
+
+                <!-- Funka Brand Emblem: 74 circle, glass-strong, default border, Elevation shadow, dish 52 -->
+                <Border WidthRequest="74" HeightRequest="74" HorizontalOptions="Center"
+                        BackgroundColor="{StaticResource BgGlassStrong}" Stroke="{StaticResource BorderDefault}"
+                        StrokeThickness="1" StrokeShape="RoundRectangle 37" Shadow="{StaticResource Elevation}">
+                    <Image Source="food_hot_pot.png" WidthRequest="52" HeightRequest="52"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+                </Border>
+
+                <!-- Brand Name Stack (gap 2) -->
+                <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
+                    <!-- "Funka" Bold 30 + 中国菜 16 on one baseline (gap 8); 中国菜 box sits at y 17 -->
+                    <HorizontalStackLayout Spacing="8" HeightRequest="45" HorizontalOptions="Center">
+                        <Label Text="Funka" FontFamily="PoppinsBold" FontSize="30" HeightRequest="45" Padding="0,2,0,0"
+                               TextColor="{StaticResource Coral}" VerticalOptions="Start" />
+                        <Label Text="中国菜" FontFamily="PoppinsMedium" FontSize="16" HeightRequest="19"
+                               TextColor="{StaticResource Coral}" VerticalOptions="Start" Margin="0,17,0,0" />
+                    </HorizontalStackLayout>
+                    <Label Text="Cashier Point of Sale" FontFamily="PoppinsMedium" FontSize="12" HeightRequest="18"
+                           TextColor="{StaticResource InkSecondary}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <!-- ===== Login Glass Card (r24, padding 24/22, gap 18). No background blur in MAUI. ===== -->
+            <Border x:Name="LoginCard" Grid.Row="3" Padding="22,24,22,24"
+                    BackgroundColor="{StaticResource BgGlassStrong}" Stroke="{StaticResource BorderDefault}"
+                    StrokeThickness="1" StrokeShape="RoundRectangle 24" Shadow="{StaticResource Glass}">
+                <VerticalStackLayout Spacing="18">
+
+                    <!-- Card Heading (gap 3) -->
+                    <VerticalStackLayout Spacing="3">
+                        <Label Text="Staff Sign In" FontFamily="PoppinsSemiBold" FontSize="18" HeightRequest="27"
+                               TextColor="{StaticResource InkPrimary}" />
+                        <Label Text="Use your assigned employee credentials to start" FontFamily="PoppinsRegular"
+                               FontSize="12" HeightRequest="18" TextColor="{StaticResource InkSecondary}" />
+                    </VerticalStackLayout>
+
+                    <!-- Form Fields (gap 14) -->
+                    <VerticalStackLayout Spacing="14">
+
+                        <!-- Employee ID Field (gap 6) -->
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="Employee ID" FontFamily="PoppinsMedium" FontSize="12" HeightRequest="18"
+                                   TextColor="{StaticResource InkPrimary}" />
+                            <!-- Input 46 high, r12, padding 0/14; icon 17, gap 10.
+                                 The Windows Entry has 11 of its own left padding, so its column starts 11 earlier. -->
+                            <Border HeightRequest="46" BackgroundColor="{StaticResource BgCanvas}"
+                                    Stroke="{StaticResource BorderDefault}" StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 12" Padding="14,0,14,0">
+                                <Grid ColumnDefinitions="17,*" ColumnSpacing="0">
+                                    <Image Source="ic_idbadge_muted.png" WidthRequest="17" HeightRequest="17"
+                                           VerticalOptions="Center" />
+                                    <Entry x:Name="IdEntry" Grid.Column="1" Margin="-1,0,0,0"
+                                           Placeholder="e.g. EMP-0104" FontFamily="PoppinsRegular" FontSize="13"
+                                           PlaceholderColor="{StaticResource InkMuted}" TextColor="{StaticResource InkPrimary}"
+                                           VerticalOptions="Center" Completed="OnIdCompleted" />
+                                </Grid>
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <!-- Password Field (gap 6): lock 16, gap 10, entry, gap 10, eye 17 -->
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="Password" FontFamily="PoppinsMedium" FontSize="12" HeightRequest="18"
+                                   TextColor="{StaticResource InkPrimary}" />
+                            <Border HeightRequest="46" BackgroundColor="{StaticResource BgCanvas}"
+                                    Stroke="{StaticResource BorderDefault}" StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 12" Padding="14,0,14,0">
+                                <Grid ColumnDefinitions="16,*,17" ColumnSpacing="0">
+                                    <Image Source="ic_lock_muted.png" WidthRequest="16" HeightRequest="16"
+                                           VerticalOptions="Center" />
+                                    <Entry x:Name="PasswordEntry" Grid.Column="1" Margin="-1,0,10,0" IsPassword="True"
+                                           Placeholder="Enter password" FontFamily="PoppinsRegular" FontSize="13"
+                                           PlaceholderColor="{StaticResource InkMuted}" TextColor="{StaticResource InkPrimary}"
+                                           VerticalOptions="Center" Completed="OnPasswordCompleted" />
+                                    <!-- Eye: muted while hidden, ink while the password is visible -->
+                                    <Image x:Name="EyeIcon" Grid.Column="2" Source="ic_eye_muted.png"
+                                           WidthRequest="17" HeightRequest="17" VerticalOptions="Center" />
+                                    <Button Grid.Column="2" Style="{StaticResource TapArea}" Clicked="OnEyeClicked" />
+                                </Grid>
+                            </Border>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+
+                    <!-- CTA Login: coral pill 50, "Login" SemiBold 15 on-brand -->
+                    <Grid HeightRequest="50">
+                        <Border BackgroundColor="{StaticResource Coral}" StrokeThickness="0" StrokeShape="RoundRectangle 25" />
+                        <Label x:Name="LoginLabel" Text="Login" FontFamily="PoppinsSemiBold" FontSize="15" HeightRequest="23"
+                               TextColor="{StaticResource OnBrand}" HorizontalOptions="Center" VerticalOptions="Center" />
+                        <Button x:Name="LoginButton" Style="{StaticResource TapArea}" Clicked="OnLoginClicked" />
+                    </Grid>
+
+                    <!-- Plain text (no prototype link). Regular 11/16 muted, centred. -->
+                    <Label Text=" Forgot password? Contact your store manager." FontFamily="PoppinsRegular" FontSize="11"
+                           LineHeight="1.45" HeightRequest="16" TextColor="{StaticResource InkMuted}"
+                           HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- ===== Privacy Notice Footer (gap 4, padding 0/10) ===== -->
+            <VerticalStackLayout Grid.Row="5" Spacing="4" Padding="10,0,10,0">
+                <BoxView WidthRequest="48" HeightRequest="1.5" CornerRadius="1" HorizontalOptions="Center"
+                         Color="{StaticResource BorderStrong}" />
+                <Label Text="By signing in, you acknowledge that all POS transactions and shift activity are logged locally for operational auditing in compliance with Funka’s Staff Privacy Policy and the Data Privacy Act of 2012 (RA 10173)."
+                       FontFamily="PoppinsRegular" FontSize="10" LineHeight="1.5" HeightRequest="45" Margin="0,-1,0,0"
+                       TextColor="{StaticResource InkMuted}" HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+        </Grid>
+    </Grid>
+</ContentPage>

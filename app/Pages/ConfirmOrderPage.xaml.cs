@@ -356,6 +356,15 @@ public partial class ConfirmOrderPage : ContentPage
 			return;
 		}
 
+		// Settings "Auto-Open E-Receipt": skip the confirmation screen
+		if (App.Order.AutoOpenReceipt)
+		{
+			QrPopup.IsVisible = false;
+			Backdrop.IsVisible = false;
+			await Shell.Current.GoToAsync("receipt", false);
+			return;
+		}
+
 		// Fill the Payment Successful screen from the saved order
 		SuccessMessageLabel.Text = $"Order {order.OrderNumber} has been saved to Order History.";
 		PaidTotalLabel.Text = Money(order.TotalAmount);

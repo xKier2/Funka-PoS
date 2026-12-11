@@ -152,12 +152,13 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- Receipt QR Card -->
-                <Border Padding="16" StrokeShape="RoundRectangle 18"
+                <!-- Receipt QR Card (opened from Order History it fills the space down to the actions;
+                     its height is set in code-behind and the content is centred) -->
+                <Border x:Name="QrCard" Padding="16" StrokeShape="RoundRectangle 18"
                         Stroke="{StaticResource BorderDefault}" StrokeThickness="1"
                         BackgroundColor="{StaticResource BgSurface}"
                         Shadow="{StaticResource Elevation}">
-                    <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
+                    <VerticalStackLayout Spacing="10" HorizontalOptions="Center" VerticalOptions="Center">
                         <!-- QR Inner Frame 152x152, padding 12, radius 14 -->
                         <Border Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 14"
                                 BackgroundColor="{StaticResource BgCanvas}" HorizontalOptions="Center">
@@ -192,16 +193,17 @@
         </ScrollView>
 
         <!-- Bottom Actions -->
-        <!-- Figma sizes: Share 181.5 wide, New Order 179.5 (the rest) -->
+        <!-- Figma sizes: Share 181.5 wide, New Order 179.5 (the rest).
+             From Order History: only Share, spanning both columns (371). -->
         <Grid Grid.Row="2" ColumnDefinitions="181.5,*" ColumnSpacing="10" HeightRequest="48">
-            <Button Grid.Column="0" Text="Share Receipt"
+            <Button x:Name="ShareButton" Grid.Column="0" Text="Share Receipt"
                     FontFamily="PoppinsMedium" FontSize="13"
                     TextColor="{StaticResource InkPrimary}"
                     BackgroundColor="{StaticResource BgSurface}"
                     BorderColor="{StaticResource BorderDefault}" BorderWidth="1"
                     CornerRadius="24" HeightRequest="48"
                     Clicked="OnShareClicked" />
-            <Button Grid.Column="1" Text="New Order"
+            <Button x:Name="NewOrderButton" Grid.Column="1" Text="New Order"
                     FontFamily="PoppinsSemiBold" FontSize="14"
                     TextColor="{StaticResource OnBrand}"
                     BackgroundColor="{StaticResource Coral}"

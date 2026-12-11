@@ -6,7 +6,7 @@ namespace Funka.Data;
 
 /// <summary>The app's SQLite database (funka_pos.db3). One instance lives at App.Db.
 /// Same pattern as the lab's StudentRepository: Init() on first use, StatusMessage on errors.</summary>
-public class FunkaDatabase
+public partial class FunkaDatabase
 {
     string _dbPath;
 
@@ -38,10 +38,89 @@ public class FunkaDatabase
         await conn.CreateTableAsync<ActiveCartItems>();
         await conn.CreateTableAsync<Orders>();
         await conn.CreateTableAsync<OrderItems>();
+        await conn.CreateTableAsync<Employees>();
 
         // First run only: fill the menu and settings.
         if (await conn.Table<Categories>().CountAsync() == 0)
             await Seed();
+        if (await conn.Table<Employees>().CountAsync() == 0)
+            await SeedEmployees();
+        if (await conn.Table<Employees>().Where(e => e.Role == "Admin").CountAsync() == 0)
+            await conn.InsertAsync(NewEmployee(SeedAdminCode, "Store Admin", "Admin", SeedAdminPassword));
+    }
+
+    private static Employees NewEmployee(string code, string fullName, string role, string password)
+    {
+        byte[] salt = System.Security.Cryptography.RandomNumberGenerator.GetBytes(16);
+        return new Employees
+        {
+            EmployeeCode = code.Trim().ToUpperInvariant(),
+            FullName = fullName.Trim(),
+            Role = role,
+            PasswordSalt = Convert.ToBase64String(salt),
+            PasswordHash = HashPassword(password, salt),
+            IsActive = true,
+        };
+    }
+
+    // ---------- Staff sign-in ----------
+
+    // Starter account for a fresh install. Change it after the first sign-in.
+    // (Development value: also the account the DEBUG login capture uses.)
+    public const string SeedEmployeeCode = "EMP-0104";
+    public const string SeedEmployeePassword = "funka-cashier-01";
+    // Default admin account (requested by the owner). Signing in with it opens the admin panel.
+    public const string SeedAdminCode = "123";
+    public const string SeedAdminPassword = "123";
+
+    private async Task SeedEmployees()
+    {
+        byte[] salt = System.Security.Cryptography.RandomNumberGenerator.GetBytes(16);
+        await conn!.InsertAsync(new Employees
+        {
+            EmployeeCode = SeedEmployeeCode,
+            FullName = "Store Cashier",
+            Role = "Cashier",
+            PasswordSalt = Convert.ToBase64String(salt),
+            PasswordHash = HashPassword(SeedEmployeePassword, salt),
+            IsActive = true,
+        });
+    }
+
+    private static string HashPassword(string password, byte[] salt)
+    {
+        byte[] hash = System.Security.Cryptography.Rfc2898DeriveBytes.Pbkdf2(
+            password, salt, 100_000, System.Security.Cryptography.HashAlgorithmName.SHA256, 32);
+        return Convert.ToBase64String(hash);
+    }
+
+    /// <summary>Checks an employee ID and password. Returns the employee, or null if they don't match.</summary>
+    public async Task<Employees?> SignIn(string employeeCode, string password)
+    {
+        try
+        {
+            await Init();
+            string code = employeeCode.Trim().ToUpperInvariant();
+            var employee = await conn!.Table<Employees>()
+                .Where(e => e.EmployeeCode == code && e.IsActive).FirstOrDefaultAsync();
+            if (employee == null)
+                return null;
+
+            byte[] salt = Convert.FromBase64String(employee.PasswordSalt);
+            byte[] expected = Convert.FromBase64String(employee.PasswordHash);
+            byte[] actual = Convert.FromBase64String(HashPassword(password, salt));
+            if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(expected, actual))
+                return null;
+
+            employee.LastSignInAt = DateTime.Now.ToString("o"); // Cashiers screen "Last sign-in"
+            await conn.UpdateAsync(employee);
+            return employee;
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = string.Format("Failed to sign in. {0}", ex.Message);
+        }
+        return null;
     }
 
     // ---------- First-run seeder ----------
@@ -162,6 +241,22 @@ public class FunkaDatabase
         return null;
     }
 
+    /// <summary>Saves the Settings screen's preferences (default order type, sound, auto-open receipt).</summary>
+    public async Task SaveSettings(PosSettings settings)
+    {
+        try
+        {
+            await Init();
+            settings.UpdatedAt = DateTime.Now.ToString("o");
+            await conn!.UpdateAsync(settings);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = string.Format("Failed to save settings. {0}", ex.Message);
+            throw; // the Settings page catches this and tells the cashier
+        }
+    }
+
     public async Task<List<Categories>> GetCategories()
     {
         try
@@ -188,7 +283,7 @@ public class FunkaDatabase
             await Init();
 
             var categories = await conn!.Table<Categories>().ToListAsync();
-            var items = await conn.Table<MenuItems>().Where(i => i.IsActive).OrderBy(i => i.SortOrder).ToListAsync();
+            var items = await conn.Table<MenuItems>().Where(i => i.IsActive && i.IsAvailable).OrderBy(i => i.SortOrder).ToListAsync();
 
             if (!string.IsNullOrEmpty(categoryCode))
             {
@@ -425,6 +520,14 @@ public class FunkaDatabase
         await conn.DeleteAllAsync<Orders>();
         await conn.ExecuteAsync("UPDATE PosSettings SET OrderSequenceCounter = ? WHERE Id = 1", counter);
     }
+
+    /// <summary>DEBUG only: moves an order to a set time (to match the Figma Order History list).</summary>
+    public async Task DebugSetOrderTime(int orderId, DateTime when)
+    {
+        await Init();
+        await conn!.ExecuteAsync("UPDATE Orders SET CreatedAt = ?, CreatedDate = ? WHERE Id = ?",
+            when.ToString("o"), when.ToString("yyyy-MM-dd"), orderId);
+    }
 #endif
 
     // ---------- Orders (receipt, history, today's sales) ----------
@@ -457,17 +560,21 @@ public class FunkaDatabase
         return new List<OrderItems>();
     }
 
-    /// <summary>Order history, newest first. paymentMethod: "All", "QRPh" or "Cash". search matches the order number.</summary>
+    /// <summary>Today's orders (Order History), newest first. paymentMethod: "All", "QRPh" or "Cash".
+    /// search matches the order number or the receipt code.</summary>
     public async Task<List<Orders>> GetOrders(string paymentMethod, string? search)
     {
         try
         {
             await Init();
-            var orders = await conn!.Table<Orders>().OrderByDescending(o => o.CreatedAt).ToListAsync();
+            string today = DateTime.Now.ToString("yyyy-MM-dd");
+            var orders = await conn!.Table<Orders>().Where(o => o.CreatedDate == today)
+                .OrderByDescending(o => o.CreatedAt).ToListAsync();
             if (paymentMethod != "All")
                 orders = orders.Where(o => o.PaymentMethod == paymentMethod).ToList();
             if (!string.IsNullOrWhiteSpace(search))
-                orders = orders.Where(o => o.OrderNumber.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+                orders = orders.Where(o => o.OrderNumber.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)
+                                        || o.ReceiptCode.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
             return orders;
         }
         catch (Exception ex)
@@ -477,18 +584,20 @@ public class FunkaDatabase
         return new List<Orders>();
     }
 
-    /// <summary>Paid orders and sales for today (the "Today Sales" pill).</summary>
-    public async Task<SalesSummary> GetTodaySales()
+    /// <summary>Paid orders and sales for today. paymentMethod "All", "QRPh" or "Cash"
+    /// (Order History chip counts, Settings "orders saved today" and the shift summary).</summary>
+    public async Task<SalesSummary> GetTodaySales(string paymentMethod = "All")
     {
         var result = new SalesSummary();
         try
         {
             await Init();
             string today = DateTime.Now.ToString("yyyy-MM-dd");
+            string where = "CreatedDate = ? AND Status = 'Paid' AND (? = 'All' OR PaymentMethod = ?)";
             result.OrderCount = await conn!.ExecuteScalarAsync<int>(
-                "SELECT COUNT(*) FROM Orders WHERE CreatedDate = ? AND Status = 'Paid'", today);
+                "SELECT COUNT(*) FROM Orders WHERE " + where, today, paymentMethod, paymentMethod);
             result.TotalSales = (decimal)await conn.ExecuteScalarAsync<double>(
-                "SELECT COALESCE(SUM(TotalAmount), 0) FROM Orders WHERE CreatedDate = ? AND Status = 'Paid'", today);
+                "SELECT COALESCE(SUM(TotalAmount), 0) FROM Orders WHERE " + where, today, paymentMethod, paymentMethod);
         }
         catch (Exception ex)
         {

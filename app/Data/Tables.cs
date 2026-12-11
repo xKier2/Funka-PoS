@@ -148,3 +148,18 @@ public class SalesSummary
     public int OrderCount { get; set; }
     public decimal TotalSales { get; set; }
 }
+
+// Added for the Login screen (not in the ER diagram): staff who can sign in at this terminal.
+public class Employees
+{
+    [PrimaryKey, AutoIncrement]
+    public int Id { get; set; }
+    [Unique]
+    public string EmployeeCode { get; set; } = "";  // "EMP-0104"
+    public string FullName { get; set; } = "";
+    public string Role { get; set; } = "Cashier";
+    public string PasswordSalt { get; set; } = "";   // Base64
+    public string PasswordHash { get; set; } = "";   // Base64 PBKDF2-SHA256; the password itself is never stored
+    public bool IsActive { get; set; } = true;
+    public string LastSignInAt { get; set; } = "";  // ISO date and time, "" = never
+}

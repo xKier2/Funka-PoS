@@ -21,6 +21,19 @@ public class OrderService
     public decimal AmountTendered { get; set; }   // cash only; 0 = exact
     public int LastSavedOrderId { get; set; }     // Orders.Id of the last checkout, for the receipt page
 
+    // Receipt page: which order to show, and whether it was opened from Order History
+    // (then it shows only "Share Receipt" and Back returns to the history list).
+    public int ReceiptOrderId { get; set; }
+    public bool ReceiptFromHistory { get; set; }
+
+    // Signed-in staff (Login screen) and when their shift started (Settings "Shift started").
+    public Employees? CurrentEmployee { get; set; }
+    public DateTime ShiftStartedAt { get; set; } = DateTime.Now;
+
+    // Settings the order screens follow (loaded by Refresh()).
+    public string DefaultOrderType { get; set; } = "Dine-In";
+    public bool AutoOpenReceipt { get; set; }
+
     public int ItemCount => Cart.Sum(c => c.Quantity);
     public decimal Total => Cart.Sum(c => c.LineTotal);
     /// <summary>Prices include VAT.</summary>
@@ -33,7 +46,34 @@ public class OrderService
         OrderId = await App.Db.PeekNextOrderNumber();
         var settings = await App.Db.GetSettings();
         if (settings != null)
+        {
             VatRate = settings.VatRate;
+            DefaultOrderType = settings.DefaultOrderType;
+            AutoOpenReceipt = settings.AutoOpenReceipt;
+        }
+    }
+
+    /// <summary>Staff Drawer "Sign Out": forgets who is signed in and empties the unsaved cart,
+    /// so the next cashier starts fresh. Saved orders stay in the database.</summary>
+    public async Task SignOut()
+    {
+        CurrentEmployee = null;
+        await App.Db.ClearCart();
+        await Refresh();
+        ResetForNewOrder();
+    }
+
+    /// <summary>Signs a staff member in. Returns false if the ID or password is wrong.</summary>
+    public async Task<bool> SignIn(string employeeCode, string password)
+    {
+        var employee = await App.Db.SignIn(employeeCode, password);
+        if (employee == null)
+            return false;
+        CurrentEmployee = employee;
+        ShiftStartedAt = DateTime.Now;
+        await Refresh();
+        ResetForNewOrder();
+        return true;
     }
 
     public async Task Add(Dish dish, int[] selected, int quantity)
@@ -58,6 +98,8 @@ public class OrderService
         if (order != null)
         {
             LastSavedOrderId = order.Id;
+            ReceiptOrderId = order.Id;
+            ReceiptFromHistory = false;
             await Refresh();
         }
         return order;
@@ -66,7 +108,7 @@ public class OrderService
     /// <summary>Resets the per-order choices for the next customer ("New Order").</summary>
     public void ResetForNewOrder()
     {
-        Type = OrderType.DineIn;
+        Type = DefaultOrderType == "Takeout" ? OrderType.Takeout : OrderType.DineIn; // Settings "Default Order Type"
         Payment = PaymentMethod.QRPh;
         Reference = "";
         AmountTendered = 0;
