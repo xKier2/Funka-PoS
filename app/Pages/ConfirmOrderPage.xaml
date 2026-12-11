@@ -1,0 +1,598 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Funka.Pages.ConfirmOrderPage"
+             Title="Confirm Order"
+             BackgroundColor="{StaticResource BgCanvas}"
+             NavigatedTo="OnNavigatedTo">
+
+    <ContentPage.Resources>
+
+        <!-- One small square of the QR graphic (7.5 x 7.5, radius 2) -->
+        <Style x:Key="QrDot" TargetType="BoxView">
+            <Setter Property="WidthRequest" Value="7.5" />
+            <Setter Property="HeightRequest" Value="7.5" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Color" Value="{StaticResource InkPrimary}" />
+        </Style>
+
+        <!-- Invisible button laid over a card/row so the whole area is tappable -->
+        <Style x:Key="TapArea" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="BorderWidth" Value="0" />
+            <Setter Property="Text" Value="" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+    </ContentPage.Resources>
+
+    <!-- Layer 1: the page. Layer 2: backdrop. Layer 3: the two popups. -->
+    <Grid>
+
+        <!-- ===== Page (frame 411 x 823, padding 24/20, gap 12) ===== -->
+        <Grid Padding="20,24,20,24" RowSpacing="12"
+              RowDefinitions="34,42,*,Auto,48">
+
+            <!-- Top Header (34 high): back button / title / order number pill -->
+            <Grid Grid.Row="0" HeightRequest="34">
+                <ImageButton Clicked="OnBackClicked"
+                             Source="ic_chevronleft_ink.png"
+                             WidthRequest="34" HeightRequest="34" Padding="9"
+                             CornerRadius="17" BackgroundColor="{StaticResource BgSurface}"
+                             BorderColor="{StaticResource BorderDefault}" BorderWidth="1"
+                             HorizontalOptions="Start" VerticalOptions="Center" />
+                <Label Text="Confirm Order" Style="{StaticResource Heading2}" FontSize="17" HeightRequest="26"
+                       HorizontalOptions="Center" VerticalOptions="Center" />
+                <Border BackgroundColor="{StaticResource BgSubtle}" StrokeThickness="0"
+                        StrokeShape="RoundRectangle 999" Padding="8,4" HeightRequest="25"
+                        HorizontalOptions="End" VerticalOptions="Center">
+                    <Label x:Name="OrderIdLabel" Text="#FNK-0001" Style="{StaticResource Badge}" HeightRequest="17"
+                           TextColor="{StaticResource InkSecondary}" LineBreakMode="NoWrap" />
+                </Border>
+            </Grid>
+
+            <!-- Order Type Toggle (Dine-In / Takeout): padding 4, gap 4, tabs 180.5 / 178.5 -->
+            <Border Grid.Row="1" BackgroundColor="{StaticResource BgSubtle}" StrokeThickness="0"
+                    StrokeShape="RoundRectangle 12" Padding="4">
+                <Grid ColumnDefinitions="180.5,*" ColumnSpacing="4">
+                    <Border Grid.Column="0" x:Name="DineInTab" StrokeShape="RoundRectangle 9"
+                            BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource CoralBorder}" StrokeThickness="1">
+                        <Label x:Name="DineInLabel" Text="Dine-In" FontFamily="PoppinsSemiBold" FontSize="12" HeightRequest="18"
+                               TextColor="{StaticResource Coral}"
+                               HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                    <Button Grid.Column="0" Style="{StaticResource TapArea}" Clicked="OnDineInClicked" />
+
+                    <Border Grid.Column="1" x:Name="TakeoutTab" StrokeShape="RoundRectangle 9"
+                            BackgroundColor="Transparent" Stroke="Transparent" StrokeThickness="1">
+                        <Label x:Name="TakeoutLabel" Text="Takeout" FontFamily="PoppinsMedium" FontSize="12" HeightRequest="18"
+                               TextColor="{StaticResource InkSecondary}"
+                               HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                    <Button Grid.Column="1" Style="{StaticResource TapArea}" Clicked="OnTakeoutClicked" />
+                </Grid>
+            </Border>
+
+            <!-- Scrolling middle: order items, payment method, cash card (gap 12) -->
+            <ScrollView Grid.Row="2">
+                <VerticalStackLayout Spacing="12">
+
+                    <!-- Order Items Card (padding 14 inside the 1px stroke, gap 10) -->
+                    <Border BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 18" Padding="14"
+                            Shadow="{StaticResource Elevation}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label x:Name="ItemsTitleLabel" Text="Order Items (0)" Style="{StaticResource ButtonText}"
+                                   FontSize="12" HeightRequest="18" TextColor="{StaticResource InkSecondary}" />
+
+                            <CollectionView x:Name="LinesView" SelectionMode="None">
+                                <CollectionView.ItemTemplate>
+                                    <DataTemplate>
+                                        <VerticalStackLayout Spacing="0">
+                                            <!-- Divider between items (hidden above the first one): 10 + 1 + 10 -->
+                                            <BoxView HeightRequest="1" Color="{StaticResource BorderHairline}"
+                                                     Margin="0,10,0,10" IsVisible="{Binding ShowDivider}" />
+                                            <!-- Item row: thumb 38, gap 10, info, gap 10, price & remove -->
+                                            <Grid HeightRequest="38" ColumnDefinitions="38,*,Auto" ColumnSpacing="10">
+                                                <Border Grid.Column="0" WidthRequest="38" HeightRequest="38"
+                                                        BackgroundColor="{StaticResource BgCanvas}" StrokeThickness="0"
+                                                        StrokeShape="RoundRectangle 10">
+                                                    <Image Source="{Binding Image}" WidthRequest="30" HeightRequest="30"
+                                                           Aspect="AspectFit" />
+                                                </Border>
+                                                <Grid Grid.Column="1" RowDefinitions="20,17" RowSpacing="1">
+                                                    <Label Grid.Row="0" Text="{Binding Name}" Style="{StaticResource Title}" FontSize="13" />
+                                                    <Label Grid.Row="1" Text="{Binding Descriptor}" Style="{StaticResource Caption}" FontSize="11"
+                                                           TextColor="{StaticResource InkMuted}" LineBreakMode="TailTruncation" />
+                                                </Grid>
+                                                <HorizontalStackLayout Grid.Column="2" Spacing="8" HeightRequest="20" VerticalOptions="Center">
+                                                    <Label Text="{Binding TotalText}" Style="{StaticResource Title}" FontSize="13"
+                                                           HeightRequest="20" VerticalOptions="Center" />
+                                                    <ImageButton Source="ic_trash_muted.png" WidthRequest="15" HeightRequest="15"
+                                                                 Padding="0" BackgroundColor="Transparent" VerticalOptions="Center"
+                                                                 CommandParameter="{Binding .}" Clicked="OnRemoveClicked" />
+                                                </HorizontalStackLayout>
+                                            </Grid>
+                                        </VerticalStackLayout>
+                                    </DataTemplate>
+                                </CollectionView.ItemTemplate>
+                            </CollectionView>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Payment Method Section (gap 8) -->
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Payment Method" Style="{StaticResource ButtonText}" FontSize="12" HeightRequest="18"
+                               TextColor="{StaticResource InkSecondary}" />
+
+                        <!-- Option QRPh (padding 10/12 inside the stroke, gap 12) -->
+                        <Grid>
+                            <Border x:Name="QrphOption" StrokeShape="RoundRectangle 14" Padding="12,10"
+                                    BackgroundColor="{StaticResource CoralSoft}" Stroke="{StaticResource Coral}" StrokeThickness="1.5">
+                                <Grid ColumnDefinitions="56,*,20" ColumnSpacing="12" HeightRequest="38">
+                                    <Border Grid.Column="0" x:Name="QrphBadge" WidthRequest="56" HeightRequest="30"
+                                            BackgroundColor="{StaticResource BgSurface}" StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 8">
+                                        <Image Source="brand_qrph.png" WidthRequest="46" HeightRequest="14.5" Aspect="AspectFit" />
+                                    </Border>
+                                    <Grid Grid.Column="1" RowDefinitions="20,17" RowSpacing="1">
+                                        <Label Grid.Row="0" Text="QRPh" Style="{StaticResource Title}" FontSize="13" />
+                                        <Label Grid.Row="1" Text="GCash, Maya, or Bank QR" Style="{StaticResource Caption}" FontSize="11" />
+                                    </Grid>
+                                    <!-- Radio: selected / unselected -->
+                                    <Border Grid.Column="2" x:Name="QrphRadioOn" WidthRequest="20" HeightRequest="20"
+                                            BackgroundColor="{StaticResource Coral}" StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 10" VerticalOptions="Center">
+                                        <BoxView WidthRequest="8" HeightRequest="8" CornerRadius="4"
+                                                 Color="{StaticResource BgSurface}" />
+                                    </Border>
+                                    <Border Grid.Column="2" x:Name="QrphRadioOff" WidthRequest="20" HeightRequest="20" IsVisible="False"
+                                            BackgroundColor="Transparent" Stroke="{StaticResource BorderStrong}" StrokeThickness="1.5"
+                                            StrokeShape="RoundRectangle 10" VerticalOptions="Center" />
+                                </Grid>
+                            </Border>
+                            <Button Style="{StaticResource TapArea}" Clicked="OnQrphOptionClicked" />
+                        </Grid>
+
+                        <!-- Option Cash -->
+                        <Grid>
+                            <Border x:Name="CashOption" StrokeShape="RoundRectangle 14" Padding="12,10"
+                                    BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}" StrokeThickness="1">
+                                <Grid ColumnDefinitions="56,*,20" ColumnSpacing="12" HeightRequest="38">
+                                    <Border Grid.Column="0" x:Name="CashBadge" WidthRequest="56" HeightRequest="30"
+                                            BackgroundColor="{StaticResource BgCanvas}" StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 8">
+                                        <Image x:Name="CashIcon" Source="ic_banknote_ink2.png" WidthRequest="18" HeightRequest="18" />
+                                    </Border>
+                                    <Grid Grid.Column="1" RowDefinitions="20,17" RowSpacing="1">
+                                        <Label Grid.Row="0" Text="Cash" Style="{StaticResource Title}" FontSize="13" />
+                                        <Label Grid.Row="1" Text="Pay at counter with cash" Style="{StaticResource Caption}" FontSize="11" />
+                                    </Grid>
+                                    <Border Grid.Column="2" x:Name="CashRadioOn" WidthRequest="20" HeightRequest="20" IsVisible="False"
+                                            BackgroundColor="{StaticResource Coral}" StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 10" VerticalOptions="Center">
+                                        <BoxView WidthRequest="8" HeightRequest="8" CornerRadius="4"
+                                                 Color="{StaticResource BgSurface}" />
+                                    </Border>
+                                    <Border Grid.Column="2" x:Name="CashRadioOff" WidthRequest="20" HeightRequest="20"
+                                            BackgroundColor="Transparent" Stroke="{StaticResource BorderStrong}" StrokeThickness="1.5"
+                                            StrokeShape="RoundRectangle 10" VerticalOptions="Center" />
+                                </Grid>
+                            </Border>
+                            <Button Style="{StaticResource TapArea}" Clicked="OnCashOptionClicked" />
+                        </Grid>
+                    </VerticalStackLayout>
+
+                    <!-- Cash Tendered Card (Cash only): padding 12/14 inside the stroke, gap 9 -->
+                    <Border x:Name="CashCard" IsVisible="False"
+                            BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 16" Padding="14,12"
+                            Shadow="{StaticResource Elevation}">
+                        <VerticalStackLayout Spacing="9">
+                            <Grid ColumnDefinitions="*,Auto" HeightRequest="32">
+                                <Label Text="Cash Received" Style="{StaticResource BodyMedium}" FontSize="12" HeightRequest="18"
+                                       TextColor="{StaticResource InkSecondary}" VerticalOptions="Center" />
+                                <!-- Editable amount box (87 x 32, radius 10): the cashier can also type any amount.
+                                     Margin -2: the Windows Entry pads more on the left, this keeps the text centred. -->
+                                <Border Grid.Column="1" BackgroundColor="{StaticResource BgCanvas}" Stroke="{StaticResource BorderDefault}"
+                                        StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0"
+                                        WidthRequest="87" HeightRequest="32">
+                                    <Entry x:Name="CashEntry" Keyboard="Numeric"
+                                           FontFamily="PoppinsSemiBold" FontSize="13" HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center" Margin="-2,0,2,0"
+                                           TextChanged="OnCashTextChanged" />
+                                </Border>
+                            </Grid>
+
+                            <!-- Quick amount chips (29 high, gap 8) -->
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" HeightRequest="29">
+                                <Border Grid.Column="0" x:Name="ExactChip" StrokeShape="RoundRectangle 999" StrokeThickness="1"
+                                        BackgroundColor="{StaticResource BgCanvas}" Stroke="{StaticResource BorderDefault}">
+                                    <Label x:Name="ExactLabel" Text="Exact" Style="{StaticResource Badge}" HeightRequest="17"
+                                           TextColor="{StaticResource InkSecondary}"
+                                           HorizontalOptions="Center" VerticalOptions="Center" />
+                                </Border>
+                                <Button Grid.Column="0" Style="{StaticResource TapArea}" Clicked="OnExactClicked" />
+
+                                <Border Grid.Column="1" x:Name="RoundChip" StrokeShape="RoundRectangle 999" StrokeThickness="1"
+                                        BackgroundColor="{StaticResource BgCanvas}" Stroke="{StaticResource BorderDefault}">
+                                    <Label x:Name="RoundLabel" Text="₱600" Style="{StaticResource Badge}" HeightRequest="17"
+                                           TextColor="{StaticResource InkSecondary}"
+                                           HorizontalOptions="Center" VerticalOptions="Center" />
+                                </Border>
+                                <Button Grid.Column="1" Style="{StaticResource TapArea}" Clicked="OnRoundClicked" />
+
+                                <Border Grid.Column="2" x:Name="BigChip" StrokeShape="RoundRectangle 999" StrokeThickness="1"
+                                        BackgroundColor="{StaticResource CoralSoft}" Stroke="{StaticResource Coral}">
+                                    <Label x:Name="BigLabel" Text="₱1,000" Style="{StaticResource Badge}" FontFamily="PoppinsSemiBold"
+                                           HeightRequest="17" TextColor="{StaticResource Coral}"
+                                           HorizontalOptions="Center" VerticalOptions="Center" />
+                                </Border>
+                                <Button Grid.Column="2" Style="{StaticResource TapArea}" Clicked="OnBigClicked" />
+                            </Grid>
+
+                            <BoxView HeightRequest="1" Color="{StaticResource BorderHairline}" />
+
+                            <Grid ColumnDefinitions="*,Auto" HeightRequest="23">
+                                <Label Text="Change Due" Style="{StaticResource BodyMedium}" FontSize="13" HeightRequest="20"
+                                       TextColor="{StaticResource InkSecondary}" VerticalOptions="Center" />
+                                <Label Grid.Column="1" x:Name="ChangeLabel" Text="₱0.00" Style="{StaticResource Price}" FontSize="15"
+                                       HeightRequest="23" TextColor="{StaticResource Success}" VerticalOptions="Center" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Border>
+
+                </VerticalStackLayout>
+            </ScrollView>
+
+            <!-- Order Summary Card (padding 12/14 inside the stroke, gap 8) -->
+            <Border Grid.Row="3" BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}"
+                    StrokeThickness="1" StrokeShape="RoundRectangle 16" Padding="14,12"
+                    Shadow="{StaticResource Elevation}">
+                <VerticalStackLayout Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto" HeightRequest="18">
+                        <Label Text="Subtotal" Style="{StaticResource Caption}" />
+                        <Label Grid.Column="1" x:Name="SubtotalLabel" Text="₱0.00" Style="{StaticResource BodyMedium}" FontSize="12" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" HeightRequest="18">
+                        <Label Text="VAT (12% incl.)" Style="{StaticResource Caption}" />
+                        <Label Grid.Column="1" x:Name="VatLabel" Text="₱0.00" Style="{StaticResource BodyMedium}" FontSize="12" />
+                    </Grid>
+                    <BoxView HeightRequest="1" Color="{StaticResource BorderHairline}" />
+                    <Grid ColumnDefinitions="*,Auto" HeightRequest="26">
+                        <Label Text="Total Amount" Style="{StaticResource ButtonText}" HeightRequest="21" VerticalOptions="Center" />
+                        <Label Grid.Column="1" x:Name="TotalLabel" Text="₱0.00" Style="{StaticResource Price}" FontSize="17"
+                               HeightRequest="26" TextColor="{StaticResource Coral}" VerticalOptions="Center" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- CTA (QRPh: Generate QR / Cash: Confirm Cash Payment): 48 high pill, icon 18, gap 8 -->
+            <Grid Grid.Row="4">
+                <Border BackgroundColor="{StaticResource Coral}" StrokeThickness="0" StrokeShape="RoundRectangle 999" />
+                <HorizontalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+                    <Image x:Name="CtaIcon" Source="ic_qrcode_light.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                    <Label x:Name="CtaLabel" Text="Generate QR" Style="{StaticResource ButtonText}" HeightRequest="21"
+                           TextColor="{StaticResource OnBrand}" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+                <Button Style="{StaticResource TapArea}" Clicked="OnCtaClicked" />
+            </Grid>
+        </Grid>
+
+
+        <!-- ===== Backdrop #000 @ 25%. A button with no handler, so taps outside the popup do nothing. ===== -->
+        <Button x:Name="Backdrop" IsVisible="False" Text="" BorderWidth="0" CornerRadius="0"
+                BackgroundColor="{StaticResource Backdrop}" />
+
+        <!-- ===== QRPh Payment popup (356 wide, padding 20 inside the stroke, gap 16, radius 24) ===== -->
+        <Border x:Name="QrPopup" IsVisible="False" WidthRequest="356"
+                HorizontalOptions="Center" VerticalOptions="Center"
+                BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}" StrokeThickness="1"
+                StrokeShape="RoundRectangle 24" Padding="20" Shadow="{StaticResource Elevation}">
+            <VerticalStackLayout Spacing="16">
+
+                <!-- Header (32 high): (empty back slot) / QRPh logo 74 x 23 / close X 32 -->
+                <Grid HeightRequest="32">
+                    <Image Source="brand_qrph.png" WidthRequest="74" HeightRequest="23"
+                           Aspect="AspectFit" HorizontalOptions="Center" VerticalOptions="Center" />
+                    <ImageButton Source="ic_x_ink2.png" Clicked="OnCloseQrClicked"
+                                 WidthRequest="32" HeightRequest="32" Padding="8" CornerRadius="16"
+                                 BackgroundColor="{StaticResource BgSubtle}"
+                                 HorizontalOptions="End" VerticalOptions="Center" />
+                </Grid>
+
+                <!-- Amount Due Banner (padding 14/16 inside the stroke, gap 2) -->
+                <Border BackgroundColor="{StaticResource CoralSoft}" Stroke="{StaticResource CoralBorder}" StrokeThickness="1"
+                        StrokeShape="RoundRectangle 16" Padding="16,14">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Amount to Pay" Style="{StaticResource BodyMedium}" FontSize="12" HeightRequest="18"
+                               TextColor="{StaticResource InkSecondary}" HorizontalOptions="Center" />
+                        <Label x:Name="QrAmountLabel" Text="₱0.00" Style="{StaticResource Display}" FontSize="26" HeightRequest="39"
+                               TextColor="{StaticResource Coral}" HorizontalOptions="Center" />
+                        <HorizontalStackLayout Spacing="4" HeightRequest="17" HorizontalOptions="Center">
+                            <Label x:Name="QrMerchantLabel" Text="Order #FNK-0001 • Funka" Style="{StaticResource Caption}"
+                                   FontSize="11" HeightRequest="17" VerticalOptions="Center" />
+                            <Label Text="中国菜" Style="{StaticResource Badge}" TextColor="{StaticResource Coral}"
+                                   VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- QR Code Frame (223 x 223). The squares are copied from the design's QR Matrix (x,y as Margin). -->
+                <Border WidthRequest="223" HeightRequest="223" HorizontalOptions="Center"
+                        BackgroundColor="{StaticResource BgCanvas}" Stroke="{StaticResource BorderDefault}" StrokeThickness="1.5"
+                        StrokeShape="RoundRectangle 18">
+                    <Grid WidthRequest="188" HeightRequest="188" HorizontalOptions="Center" VerticalOptions="Center">
+                        <Grid.Resources>
+                            <Style TargetType="BoxView">
+                                <Setter Property="HorizontalOptions" Value="Start" />
+                                <Setter Property="VerticalOptions" Value="Start" />
+                            </Style>
+                            <Style TargetType="Border">
+                                <Setter Property="HorizontalOptions" Value="Start" />
+                                <Setter Property="VerticalOptions" Value="Start" />
+                            </Style>
+                        </Grid.Resources>
+                                <Border Margin="0,0,0,0" WidthRequest="62.7" HeightRequest="62.7" Stroke="{StaticResource InkPrimary}" StrokeThickness="9" StrokeShape="RoundRectangle 10" />
+                                <BoxView Margin="18,18,0,0" WidthRequest="26.9" HeightRequest="26.9" Color="{StaticResource InkPrimary}" CornerRadius="5" />
+                                <Border Margin="125,0,0,0" WidthRequest="62.7" HeightRequest="62.7" Stroke="{StaticResource InkPrimary}" StrokeThickness="9" StrokeShape="RoundRectangle 10" />
+                                <BoxView Margin="143,18,0,0" WidthRequest="26.9" HeightRequest="26.9" Color="{StaticResource InkPrimary}" CornerRadius="5" />
+                                <Border Margin="0,125,0,0" WidthRequest="62.7" HeightRequest="62.7" Stroke="{StaticResource InkPrimary}" StrokeThickness="9" StrokeShape="RoundRectangle 10" />
+                                <BoxView Margin="18,143,0,0" WidthRequest="26.9" HeightRequest="26.9" Color="{StaticResource InkPrimary}" CornerRadius="5" />
+                                <BoxView Margin="72,1,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="81,1,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="99,1,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="81,10,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="108,10,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="72,19,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="99,19,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="72,28,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="99,28,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="108,28,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="72,37,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="72,45,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="72,54,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="90,54,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="108,54,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="72,63,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="90,63,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="10,72,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="28,72,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="45,72,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="54,72,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="126,72,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="144,72,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="162,72,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="180,72,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="1,81,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="10,81,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="19,81,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="28,81,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="45,81,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="126,81,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="135,81,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="144,81,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="162,81,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="1,90,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="28,90,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="37,90,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="45,90,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="54,90,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="126,90,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="135,90,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="153,90,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="162,90,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="171,90,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="180,90,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="1,99,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="10,99,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="126,99,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="135,99,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="171,99,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="180,99,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="10,108,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="28,108,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="37,108,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="45,108,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="54,108,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="126,108,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="135,108,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="153,108,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="162,108,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="81,117,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="99,117,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="108,117,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="117,117,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="126,117,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="153,117,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="162,117,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="171,117,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="180,117,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="81,126,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="90,126,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="144,126,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="153,126,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="108,135,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="135,135,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="162,135,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="171,135,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="90,144,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="117,144,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="126,144,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="171,144,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="180,144,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="72,153,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="108,153,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="117,153,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="162,153,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="180,153,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="81,162,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="126,162,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="135,162,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="153,162,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="162,162,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="72,171,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="81,171,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="90,171,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="99,171,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="126,171,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="144,171,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="99,180,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="135,180,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="144,180,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="153,180,0,0" Style="{StaticResource QrDot}" />
+                                <BoxView Margin="162,180,0,0" Style="{StaticResource QrDot}" />
+                        <!-- QRPh badge in the middle of the code -->
+                        <Border Margin="65,80,0,0" WidthRequest="58" HeightRequest="28"
+                                BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderHairline}"
+                                StrokeThickness="1" StrokeShape="RoundRectangle 8">
+                            <Image Source="brand_qrph.png" WidthRequest="46" HeightRequest="14.5" Aspect="AspectFit" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Hint: 11/16, two lines, 276 wide -->
+                <Label Text="Scan with GCash, Maya, or any QRPh-enabled banking app to pay."
+                       Style="{StaticResource Caption}" FontSize="11" LineHeight="1.45" HeightRequest="32"
+                       TextColor="{StaticResource InkMuted}" HorizontalTextAlignment="Center" Margin="19,0" />
+
+                <!-- Reference Number Input (314 x 40, radius 12, padding 0/14). The Windows Entry already has 11 of left padding, so 3 here. -->
+                <Border HeightRequest="40" BackgroundColor="{StaticResource BgCanvas}" Stroke="{StaticResource BorderDefault}"
+                        StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="3,0,14,0">
+                    <Entry x:Name="RefEntry" Placeholder="Ref # (optional, e.g. 884210)" FontSize="12"
+                           PlaceholderColor="{StaticResource InkMuted}" TextColor="{StaticResource InkPrimary}"
+                           Keyboard="Numeric" VerticalOptions="Center" />
+                </Border>
+
+                <!-- CTA Confirm Payment Received (48 high, icon 18, gap 8) -->
+                <Grid HeightRequest="48">
+                    <Border BackgroundColor="{StaticResource Coral}" StrokeThickness="0" StrokeShape="RoundRectangle 999" />
+                    <HorizontalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+                        <Image Source="ic_check_light.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                        <Label Text="Confirm Payment Received" Style="{StaticResource ButtonText}" HeightRequest="21"
+                               TextColor="{StaticResource OnBrand}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <Button Style="{StaticResource TapArea}" Clicked="OnConfirmQrClicked" />
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- ===== Payment Successful screen (full screen 411 x 823, padding 32/20/28/20) =====
+             Brand header, top spacer, hero, 28 gap, summary card, bottom spacer, actions. The two spacers share the free space. -->
+        <Grid x:Name="SuccessScreen" IsVisible="False" BackgroundColor="{StaticResource BgCanvas}"
+              Padding="20,32,20,28" RowDefinitions="26,*,273,28,Auto,*,110">
+
+            <!-- Brand Header: "Funka" Bold 17 + 中国菜 13, gap 6 -->
+            <HorizontalStackLayout Grid.Row="0" Spacing="6" HorizontalOptions="Center">
+                <Label Text="Funka" Style="{StaticResource Price}" FontSize="17" HeightRequest="26"
+                       TextColor="{StaticResource Coral}" VerticalOptions="Center" />
+                <Label Text="中国菜" Style="{StaticResource BodyMedium}" FontSize="13" HeightRequest="16"
+                       TextColor="{StaticResource Coral}" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+
+            <!-- Hero Confirmation (gap 18): emblem, copy, amount paid -->
+            <VerticalStackLayout Grid.Row="2" Spacing="18">
+
+                <!-- Success Emblem 132 x 100: halo 96 at (18,2), low-poly accents placed by x/y -->
+                <Grid WidthRequest="132" HeightRequest="100" HorizontalOptions="Center">
+                    <Label Text="◢" FontSize="14" TextColor="{StaticResource Success}" Rotation="-15"
+                           WidthRequest="14" HeightRequest="14" Padding="0" LineHeight="1"
+                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                           Margin="6,18,0,0" HorizontalOptions="Start" VerticalOptions="Start" />
+                    <Label Text="▶" FontSize="11" TextColor="{StaticResource Coral}"
+                           WidthRequest="12" HeightRequest="12" Padding="0" LineHeight="1"
+                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                           Margin="114,70,0,0" HorizontalOptions="Start" VerticalOptions="Start" />
+                    <BoxView WidthRequest="7" HeightRequest="7" CornerRadius="3.5" Color="{StaticResource Success}"
+                             Margin="108,16,0,0" HorizontalOptions="Start" VerticalOptions="Start" />
+                    <Border WidthRequest="96" HeightRequest="96" Margin="18,2,0,0"
+                            HorizontalOptions="Start" VerticalOptions="Start"
+                            BackgroundColor="{StaticResource SuccessSoft}" StrokeThickness="0" StrokeShape="RoundRectangle 48">
+                        <Border WidthRequest="66" HeightRequest="66"
+                                BackgroundColor="{StaticResource Success}" StrokeThickness="0" StrokeShape="RoundRectangle 33">
+                            <Image Source="ic_check_light.png" WidthRequest="32" HeightRequest="32" />
+                        </Border>
+                    </Border>
+                </Grid>
+
+                <!-- Confirmation Copy (gap 6) -->
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Payment Successful" Style="{StaticResource Display}" FontSize="22" HeightRequest="33"
+                           HorizontalOptions="Center" />
+                    <Label x:Name="SuccessMessageLabel" Text="Order #FNK-0001 has been saved to Order History."
+                           Style="{StaticResource Caption}" HeightRequest="18" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+
+                <!-- Hero Amount Paid (padding 6 top / 4 bottom, gap 2) -->
+                <VerticalStackLayout Spacing="2" Padding="0,6,0,4">
+                    <Label Text="Amount Paid" Style="{StaticResource Badge}" HeightRequest="17"
+                           TextColor="{StaticResource InkMuted}" HorizontalOptions="Center" />
+                    <Label x:Name="PaidTotalLabel" Text="₱0.00" Style="{StaticResource Display}" FontSize="34" HeightRequest="51"
+                           TextColor="{StaticResource Coral}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <!-- Transaction Summary Card (padding 18 inside the stroke, gap 12, radius 18) -->
+            <Border Grid.Row="4" BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}"
+                    StrokeThickness="1" StrokeShape="RoundRectangle 18" Padding="18"
+                    Shadow="{StaticResource Elevation}">
+                <VerticalStackLayout Spacing="12">
+                    <!-- Status row (23 high) with the Paid badge -->
+                    <Grid ColumnDefinitions="*,Auto" HeightRequest="23">
+                        <Label Text="Status" Style="{StaticResource Caption}" HeightRequest="18" VerticalOptions="Center" />
+                        <Border Grid.Column="1" BackgroundColor="{StaticResource SuccessSoft}" StrokeThickness="0"
+                                StrokeShape="RoundRectangle 999" Padding="8,3,10,3">
+                            <HorizontalStackLayout Spacing="5">
+                                <BoxView WidthRequest="7" HeightRequest="7" CornerRadius="3.5" Color="{StaticResource Success}"
+                                         VerticalOptions="Center" />
+                                <Label Text="Paid" Style="{StaticResource Badge}" FontFamily="PoppinsSemiBold" HeightRequest="17"
+                                       TextColor="{StaticResource Success}" VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                        </Border>
+                    </Grid>
+
+                    <BoxView HeightRequest="1" Color="{StaticResource BorderHairline}" />
+
+                    <Grid ColumnDefinitions="*,Auto" HeightRequest="18">
+                        <Label Text="Payment Method" Style="{StaticResource Caption}" />
+                        <HorizontalStackLayout Grid.Column="1" Spacing="6">
+                            <Image x:Name="PaidQrLogo" Source="brand_qrph.png" WidthRequest="36" HeightRequest="11.4"
+                                   Aspect="AspectFit" VerticalOptions="Center" />
+                            <Label x:Name="PaidMethodLabel" Text="QRPh" Style="{StaticResource ButtonText}" FontSize="12"
+                                   HeightRequest="18" />
+                        </HorizontalStackLayout>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" HeightRequest="18">
+                        <Label Text="Order Number" Style="{StaticResource Caption}" />
+                        <Label Grid.Column="1" x:Name="PaidOrderLabel" Text="#FNK-0001" Style="{StaticResource BodyMedium}" FontSize="12" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" HeightRequest="18">
+                        <Label Text="Order Type" Style="{StaticResource Caption}" />
+                        <Label Grid.Column="1" x:Name="PaidTypeLabel" Text="Dine-In • 0 items" Style="{StaticResource BodyMedium}" FontSize="12" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" HeightRequest="18">
+                        <Label Text="Date &amp; Time" Style="{StaticResource Caption}" />
+                        <Label Grid.Column="1" x:Name="PaidDateLabel" Text="" Style="{StaticResource BodyMedium}" FontSize="12" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Bottom Actions (gap 12): View E-Receipt 50, New Order 48 -->
+            <VerticalStackLayout Grid.Row="6" Spacing="12">
+                <Grid HeightRequest="50">
+                    <Border BackgroundColor="{StaticResource Coral}" StrokeThickness="0" StrokeShape="RoundRectangle 999" />
+                    <Label Text="View E-Receipt" Style="{StaticResource ButtonText}" FontSize="15" HeightRequest="23"
+                           TextColor="{StaticResource OnBrand}" HorizontalOptions="Center" VerticalOptions="Center" />
+                    <Button Style="{StaticResource TapArea}" Clicked="OnViewReceiptClicked" />
+                </Grid>
+                <Grid HeightRequest="48">
+                    <Border BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 999" />
+                    <Label Text="New Order" Style="{StaticResource BodyMedium}" HeightRequest="21"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+                    <Button Style="{StaticResource TapArea}" Clicked="OnNewOrderClicked" />
+                </Grid>
+            </VerticalStackLayout>
+        </Grid>
+
+    </Grid>
+</ContentPage>

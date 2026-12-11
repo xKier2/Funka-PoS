@@ -1,0 +1,499 @@
+using System.Text.Json;
+using SQLite;
+using Funka.Models;
+
+namespace Funka.Data;
+
+/// <summary>The app's SQLite database (funka_pos.db3). One instance lives at App.Db.
+/// Same pattern as the lab's StudentRepository: Init() on first use, StatusMessage on errors.</summary>
+public class FunkaDatabase
+{
+    string _dbPath;
+
+    public string StatusMessage { get; set; } = "";
+
+    private SQLiteAsyncConnection? conn;
+
+    public FunkaDatabase(string dbPath)
+    {
+        _dbPath = dbPath;
+    }
+
+    private async Task Init()
+    {
+        if (conn != null)
+            return;
+
+        conn = new SQLiteAsyncConnection(_dbPath,
+            SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.SharedCache);
+
+        await conn.ExecuteAsync("PRAGMA foreign_keys = ON;");
+        await conn.ExecuteScalarAsync<string>("PRAGMA journal_mode = WAL;"); // returns the new mode
+
+        await conn.CreateTableAsync<PosSettings>();
+        await conn.CreateTableAsync<Categories>();
+        await conn.CreateTableAsync<MenuItems>();
+        await conn.CreateTableAsync<MenuOptionGroups>();
+        await conn.CreateTableAsync<MenuOptionChoices>();
+        await conn.CreateTableAsync<ActiveCartItems>();
+        await conn.CreateTableAsync<Orders>();
+        await conn.CreateTableAsync<OrderItems>();
+
+        // First run only: fill the menu and settings.
+        if (await conn.Table<Categories>().CountAsync() == 0)
+            await Seed();
+    }
+
+    // ---------- First-run seeder ----------
+
+    private async Task Seed()
+    {
+        await conn!.RunInTransactionAsync(tran =>
+        {
+            tran.Insert(new PosSettings
+            {
+                Id = 1,
+                StoreName = "Funka",
+                StoreChineseName = "中国菜",
+                TerminalCode = "POS-01",
+                CurrencySymbol = "₱",
+                VatRate = 0.12m,
+                IsVatInclusive = true,
+                DefaultOrderType = "Dine-In",
+                EnableOrderSound = true,
+                AutoOpenReceipt = false,
+                QrPhImagePath = "brand_qrph.png",
+                OrderSequenceCounter = 0,
+                UpdatedAt = DateTime.Now.ToString("o"),
+            });
+
+            // The 4 categories ("All" is not a row; it means no filter).
+            var categoryIds = new Dictionary<Category, int>();
+            var categories = new List<(Category Cat, string Icon)>
+            {
+                (Category.Mains, "food_hot_pot.png"),
+                (Category.Dumplings, "food_xiao_long_bao.png"),
+                (Category.Desserts, "food_tang_yuan.png"),
+                (Category.Beverages, "food_milk_tea.png"),
+            };
+            int sort = 0;
+            foreach (var c in categories)
+            {
+                var row = new Categories
+                {
+                    Code = c.Cat.ToString().ToLower(),
+                    Name = c.Cat.ToString(),
+                    IconKey = c.Icon,
+                    SortOrder = sort++,
+                    IsActive = true,
+                };
+                tran.Insert(row);
+                categoryIds[c.Cat] = row.Id;
+            }
+
+            // The 8 dishes with their option groups and choices, from MenuData.
+            int itemSort = 0;
+            foreach (var dish in MenuData.Items)
+            {
+                var item = new MenuItems
+                {
+                    CategoryId = categoryIds[dish.Category],
+                    Name = dish.Name,
+                    Subtitle = dish.CardSubtitle,
+                    HeroSubtitle = dish.HeroSubtitle,
+                    BasePrice = dish.Price,
+                    ImageKey = dish.Image,
+                    AllergensJson = JsonSerializer.Serialize(dish.Allergens),
+                    IsAvailable = true,
+                    IsActive = true,
+                    SortOrder = itemSort++,
+                };
+                tran.Insert(item);
+
+                int groupSort = 0;
+                foreach (var g in dish.Options)
+                {
+                    var group = new MenuOptionGroups
+                    {
+                        MenuItemId = item.Id,
+                        Name = g.Title,
+                        SelectionMode = "single",
+                        IconKey = g.Icon,
+                        IconCoral = g.IconCoral,
+                        AccentMode = g.Accent.ToString(),
+                        IsRequired = true,
+                        SortOrder = groupSort++,
+                    };
+                    tran.Insert(group);
+
+                    for (int i = 0; i < g.Choices.Count; i++)
+                    {
+                        var ch = g.Choices[i];
+                        tran.Insert(new MenuOptionChoices
+                        {
+                            OptionGroupId = group.Id,
+                            Label = ch.Label,
+                            PriceDelta = ch.Price,
+                            Summary = ch.Summary ?? "",
+                            CartLabel = ch.CartLabel == null ? "" : (ch.CartLabel == "" ? "-" : ch.CartLabel),
+                            IsDefault = i == g.DefaultIndex,
+                            IsAvailable = true,
+                            SortOrder = i,
+                        });
+                    }
+                }
+            }
+        });
+    }
+
+    // ---------- Settings and categories ----------
+
+    public async Task<PosSettings?> GetSettings()
+    {
+        try
+        {
+            await Init();
+            return await conn!.Table<PosSettings>().Where(s => s.Id == 1).FirstOrDefaultAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = string.Format("Failed to read settings. {0}", ex.Message);
+        }
+        return null;
+    }
+
+    public async Task<List<Categories>> GetCategories()
+    {
+        try
+        {
+            await Init();
+            return await conn!.Table<Categories>().Where(c => c.IsActive).OrderBy(c => c.SortOrder).ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = string.Format("Failed to read categories. {0}", ex.Message);
+        }
+        return new List<Categories>();
+    }
+
+    // ---------- Menu (Home grid and dish sheet) ----------
+
+    /// <summary>Active dishes in a category ("" or null = all), whose name contains <paramref name="query"/>
+    /// (case-insensitive). Returned as Dish objects with their options, ready for the screens.</summary>
+    public async Task<List<Dish>> GetMenu(string? categoryCode, string? query)
+    {
+        var result = new List<Dish>();
+        try
+        {
+            await Init();
+
+            var categories = await conn!.Table<Categories>().ToListAsync();
+            var items = await conn.Table<MenuItems>().Where(i => i.IsActive).OrderBy(i => i.SortOrder).ToListAsync();
+
+            if (!string.IsNullOrEmpty(categoryCode))
+            {
+                var cat = categories.FirstOrDefault(c => c.Code == categoryCode);
+                items = items.Where(i => cat != null && i.CategoryId == cat.Id).ToList();
+            }
+            if (!string.IsNullOrWhiteSpace(query))
+            {
+                items = items.Where(i => i.Name.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+            }
+
+            var groups = await conn.Table<MenuOptionGroups>().OrderBy(g => g.SortOrder).ToListAsync();
+            var choices = await conn.Table<MenuOptionChoices>().OrderBy(c => c.SortOrder).ToListAsync();
+
+            foreach (var item in items)
+            {
+                var options = new List<OptionGroup>();
+                foreach (var g in groups.Where(g => g.MenuItemId == item.Id))
+                {
+                    var rows = choices.Where(c => c.OptionGroupId == g.Id && c.IsAvailable).ToList();
+                    var list = new List<OptionChoice>();
+                    foreach (var c in rows)
+                    {
+                        string? summary = c.Summary == "" ? null : c.Summary;
+                        string? cart = c.CartLabel == "" ? null : (c.CartLabel == "-" ? "" : c.CartLabel);
+                        list.Add(new OptionChoice(c.Label, c.PriceDelta, summary, cart) { Id = c.Id });
+                    }
+                    int def = Math.Max(0, rows.FindIndex(c => c.IsDefault));
+                    options.Add(new OptionGroup(g.Name, g.IconKey, g.IconCoral, Enum.Parse<AccentMode>(g.AccentMode), def, list));
+                }
+
+                var code = categories.First(c => c.Id == item.CategoryId).Name;
+                var allergens = JsonSerializer.Deserialize<List<string>>(item.AllergensJson) ?? new List<string>();
+                result.Add(new Dish(item.Name.ToLower().Replace(" ", ""), item.Name, item.Subtitle, item.HeroSubtitle,
+                    item.BasePrice, Enum.Parse<Category>(code), item.ImageKey, allergens, options) { DbId = item.Id });
+            }
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = string.Format("Failed to read the menu. {0}", ex.Message);
+        }
+        return result;
+    }
+
+    // ---------- Active cart ----------
+
+    public async Task<List<ActiveCartItems>> GetCart()
+    {
+        try
+        {
+            await Init();
+            return await conn!.Table<ActiveCartItems>().OrderBy(c => c.Id).ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = string.Format("Failed to read the cart. {0}", ex.Message);
+        }
+        return new List<ActiveCartItems>();
+    }
+
+    /// <summary>Adds a dish with the chosen option indexes. The same dish with the same options adds to its quantity.</summary>
+    public async Task AddToCart(Dish dish, int[] selected, int quantity)
+    {
+        try
+        {
+            await Init();
+
+            if (quantity < 1)
+                throw new Exception("Quantity must be at least 1");
+
+            var line = new CartLine(dish, selected, quantity); // computes prices and the summary text
+            var choiceIds = dish.Options.Select((g, i) => g.Choices[selected[i]].Id).ToList();
+            string json = JsonSerializer.Serialize(choiceIds);
+
+            var existing = await conn!.Table<ActiveCartItems>()
+                .Where(c => c.MenuItemId == dish.DbId && c.SelectedOptionsJson == json)
+                .FirstOrDefaultAsync();
+
+            if (existing != null)
+            {
+                existing.Quantity += quantity;
+                existing.LineTotal = existing.UnitPrice * existing.Quantity;
+                await conn.UpdateAsync(existing);
+            }
+            else
+            {
+                await conn.InsertAsync(new ActiveCartItems
+                {
+                    MenuItemId = dish.DbId,
+                    ItemNameSnapshot = dish.Name,
+                    ImageKeySnapshot = dish.Image,
+                    UnitBasePrice = dish.Price,
+                    OptionsSummary = line.DescriptorText,
+                    SelectedOptionsJson = json,
+                    OptionsPriceDelta = line.UnitPrice - dish.Price,
+                    Quantity = quantity,
+                    LineTotal = line.Total,
+                    AddedAt = DateTime.Now.ToString("o"),
+                });
+            }
+            StatusMessage = string.Format("Added {0} × {1}", quantity, dish.Name);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = string.Format("Failed to add {0}. Error: {1}", dish.Name, ex.Message);
+        }
+    }
+
+    public async Task RemoveFromCart(ActiveCartItems item)
+    {
+        try
+        {
+            await Init();
+            await conn!.DeleteAsync(item);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = string.Format("Failed to remove {0}. Error: {1}", item.ItemNameSnapshot, ex.Message);
+        }
+    }
+
+    public async Task ClearCart()
+    {
+        try
+        {
+            await Init();
+            await conn!.DeleteAllAsync<ActiveCartItems>();
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = string.Format("Failed to clear the cart. {0}", ex.Message);
+        }
+    }
+
+    /// <summary>The order number the next checkout will get, e.g. "#FNK-0001" (nothing is saved).</summary>
+    public async Task<string> PeekNextOrderNumber()
+    {
+        var settings = await GetSettings();
+        int next = (settings?.OrderSequenceCounter ?? 0) + 1;
+        return $"#FNK-{next:D4}";
+    }
+
+    // ---------- Checkout (one transaction) ----------
+
+    /// <summary>Turns the active cart into a paid order. Everything happens in one transaction: the counter,
+    /// the Orders row, the OrderItems rows and clearing the cart all succeed or all roll back.
+    /// Returns the new order, or null on failure (see StatusMessage).</summary>
+    public async Task<Orders?> Checkout(string orderType, string paymentMethod, string paymentReference, decimal amountTendered)
+    {
+        try
+        {
+            await Init();
+            Orders? order = null;
+
+            await conn!.RunInTransactionAsync(tran =>
+            {
+                var cart = tran.Table<ActiveCartItems>().OrderBy(c => c.Id).ToList();
+                if (cart.Count == 0)
+                    throw new Exception("The cart is empty");
+
+                // 1. Next number from the settings row.
+                var settings = tran.Get<PosSettings>(1);
+                settings.OrderSequenceCounter++;
+                int seq = settings.OrderSequenceCounter;
+                var now = DateTime.Now;
+
+                // 2. Summary text: first 2 items, then "· +N more".
+                var firstTwo = cart.Take(2).Select(c => $"{c.Quantity}× {c.ItemNameSnapshot}");
+                string summary = string.Join(" · ", firstTwo);
+                if (cart.Count > 2)
+                    summary += $" · +{cart.Count - 2} more";
+
+                // 3. Money. Prices already include VAT.
+                decimal subtotal = cart.Sum(c => c.LineTotal);
+                decimal total = subtotal;
+                decimal vat = Math.Round(total * settings.VatRate / (1 + settings.VatRate), 2);
+                decimal tendered = amountTendered > 0 ? amountTendered : total;
+
+                order = new Orders
+                {
+                    OrderNumber = $"#FNK-{seq:D4}",
+                    ReceiptCode = $"FNK{now:yyyyMMdd}{seq:D4}",
+                    OrderType = orderType,
+                    PaymentMethod = paymentMethod,
+                    Status = "Paid",
+                    ItemCount = cart.Sum(c => c.Quantity),
+                    ItemsSummarySnapshot = summary,
+                    Subtotal = subtotal,
+                    VatRate = settings.VatRate,
+                    VatAmount = vat,
+                    TotalAmount = total,
+                    AmountTendered = tendered,
+                    ChangeAmount = tendered - total,
+                    PaymentReference = paymentReference,
+                    CreatedDate = now.ToString("yyyy-MM-dd"),
+                    CreatedAt = now.ToString("o"),
+                };
+
+                // 4. Save the order, its lines, the counter, and empty the cart.
+                tran.Insert(order);
+                tran.InsertAll(cart.Select(c => new OrderItems
+                {
+                    OrderId = order.Id,
+                    MenuItemId = c.MenuItemId,
+                    ItemNameSnapshot = c.ItemNameSnapshot,
+                    OptionsSummarySnapshot = c.OptionsSummary,
+                    SelectedOptionsJson = c.SelectedOptionsJson,
+                    UnitPriceSnapshot = c.UnitPrice,
+                    Quantity = c.Quantity,
+                    LineTotal = c.LineTotal,
+                }));
+                settings.UpdatedAt = now.ToString("o");
+                tran.Update(settings);
+                tran.DeleteAll<ActiveCartItems>();
+            });
+
+            StatusMessage = string.Format("Order saved ({0})", order!.OrderNumber);
+            return order;
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = string.Format("Checkout failed. Error: {0}", ex.Message);
+        }
+        return null;
+    }
+
+#if DEBUG
+    /// <summary>DEBUG only (DebugScreens): empties the cart and orders and sets the order counter.</summary>
+    public async Task DebugReset(int counter)
+    {
+        await Init();
+        await conn!.DeleteAllAsync<ActiveCartItems>();
+        await conn.DeleteAllAsync<OrderItems>();
+        await conn.DeleteAllAsync<Orders>();
+        await conn.ExecuteAsync("UPDATE PosSettings SET OrderSequenceCounter = ? WHERE Id = 1", counter);
+    }
+#endif
+
+    // ---------- Orders (receipt, history, today's sales) ----------
+
+    public async Task<Orders?> GetOrder(int orderId)
+    {
+        try
+        {
+            await Init();
+            return await conn!.Table<Orders>().Where(o => o.Id == orderId).FirstOrDefaultAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = string.Format("Failed to read the order. {0}", ex.Message);
+        }
+        return null;
+    }
+
+    public async Task<List<OrderItems>> GetOrderItems(int orderId)
+    {
+        try
+        {
+            await Init();
+            return await conn!.Table<OrderItems>().Where(i => i.OrderId == orderId).ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = string.Format("Failed to read the order items. {0}", ex.Message);
+        }
+        return new List<OrderItems>();
+    }
+
+    /// <summary>Order history, newest first. paymentMethod: "All", "QRPh" or "Cash". search matches the order number.</summary>
+    public async Task<List<Orders>> GetOrders(string paymentMethod, string? search)
+    {
+        try
+        {
+            await Init();
+            var orders = await conn!.Table<Orders>().OrderByDescending(o => o.CreatedAt).ToListAsync();
+            if (paymentMethod != "All")
+                orders = orders.Where(o => o.PaymentMethod == paymentMethod).ToList();
+            if (!string.IsNullOrWhiteSpace(search))
+                orders = orders.Where(o => o.OrderNumber.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+            return orders;
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = string.Format("Failed to read orders. {0}", ex.Message);
+        }
+        return new List<Orders>();
+    }
+
+    /// <summary>Paid orders and sales for today (the "Today Sales" pill).</summary>
+    public async Task<SalesSummary> GetTodaySales()
+    {
+        var result = new SalesSummary();
+        try
+        {
+            await Init();
+            string today = DateTime.Now.ToString("yyyy-MM-dd");
+            result.OrderCount = await conn!.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM Orders WHERE CreatedDate = ? AND Status = 'Paid'", today);
+            result.TotalSales = (decimal)await conn.ExecuteScalarAsync<double>(
+                "SELECT COALESCE(SUM(TotalAmount), 0) FROM Orders WHERE CreatedDate = ? AND Status = 'Paid'", today);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = string.Format("Failed to read today's sales. {0}", ex.Message);
+        }
+        return result;
+    }
+}

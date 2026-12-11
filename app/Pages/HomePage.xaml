@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Funka.Pages.HomePage"
+             Title="Home"
+             BackgroundColor="{StaticResource BgCanvas}"
+             NavigatedTo="OnNavigatedTo">
+
+    <!-- Figma "Home": Main Content 746, hairline 1, Bottom Navbar 76 -->
+    <Grid RowDefinitions="*,1,76">
+
+        <!-- ===== Main content (Figma "Main Content": padding 22,20,14,20, gap 16) ===== -->
+        <Grid x:Name="mainContent"
+              Grid.Row="0"
+              Padding="20,22,20,14"
+              RowSpacing="16"
+              RowDefinitions="50,44,78,24,*">
+
+            <!-- Top app bar: menu (38), logo (88 x 50), balance spacer (38) -->
+            <Grid Grid.Row="0" ColumnDefinitions="38,*,38">
+                <ImageButton Grid.Column="0"
+                             Source="ic_menu_ink.png"
+                             WidthRequest="38" HeightRequest="38"
+                             Padding="8"
+                             BorderWidth="0"
+                             CornerRadius="0"
+                             BackgroundColor="Transparent"
+                             VerticalOptions="Center" />
+                <Image Grid.Column="1"
+                       Source="logo_funka.png"
+                       WidthRequest="88" HeightRequest="50"
+                       HorizontalOptions="Center" />
+            </Grid>
+
+            <!-- Search & filter row: input 317 x 44 (padding 0,14), gap 10, filter 44 x 44 -->
+            <Grid Grid.Row="1" ColumnDefinitions="*,44" ColumnSpacing="10">
+                <Border Grid.Column="0"
+                        HeightRequest="44"
+                        Padding="14,0"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{StaticResource BorderDefault}"
+                        StrokeThickness="1"
+                        BackgroundColor="{StaticResource BgSurface}">
+                    <Grid ColumnDefinitions="18,*" ColumnSpacing="10">
+                        <Image Grid.Column="0"
+                               Source="ic_search_ink2.png"
+                               WidthRequest="18" HeightRequest="18"
+                               VerticalOptions="Center" />
+                        <Entry x:Name="searchEntry"
+                               Grid.Column="1"
+                               Placeholder="Search menu..."
+                               Margin="-11,0,0,0"
+                               VerticalOptions="Center"
+                               TextChanged="OnSearchChanged" />
+                    </Grid>
+                </Border>
+                <Border Grid.Column="1"
+                        WidthRequest="44" HeightRequest="44"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{StaticResource BorderDefault}"
+                        StrokeThickness="1"
+                        BackgroundColor="{StaticResource BgGlass}"
+                        Shadow="{StaticResource Glass}">
+                    <Image Source="ic_filter_ink.png"
+                           WidthRequest="20" HeightRequest="20" />
+                </Border>
+            </Grid>
+
+            <!-- Category row: 5 equal columns, bubble 56, gap 6, label 11/16 -->
+            <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*,*">
+
+                <VerticalStackLayout Grid.Column="0" Spacing="6" HorizontalOptions="Center">
+                    <Border x:Name="catAllBubble" WidthRequest="56" HeightRequest="56"
+                            StrokeShape="RoundRectangle 28" StrokeThickness="1.5"
+                            Stroke="{StaticResource Coral}" BackgroundColor="{StaticResource CoralSoft}">
+                        <Image Source="food_dumplings.png" WidthRequest="40" HeightRequest="40" />
+                    </Border>
+                    <Label x:Name="catAllLabel" Text="All" FontSize="11" HeightRequest="16"
+                           VerticalTextAlignment="Center" HorizontalOptions="Center"
+                           FontFamily="PoppinsSemiBold" TextColor="{StaticResource Coral}" />
+                </VerticalStackLayout>
+                <Button Grid.Column="0" BackgroundColor="Transparent" BorderWidth="0"
+                        CommandParameter="All" Clicked="OnCategoryClicked" />
+
+                <VerticalStackLayout Grid.Column="1" Spacing="6" HorizontalOptions="Center">
+                    <Border x:Name="catMainsBubble" WidthRequest="56" HeightRequest="56"
+                            StrokeShape="RoundRectangle 28" StrokeThickness="1"
+                            Stroke="{StaticResource BorderHairline}" BackgroundColor="{StaticResource BgSurface}"
+                            Shadow="{StaticResource Elevation}">
+                        <Image Source="food_hot_pot.png" WidthRequest="40" HeightRequest="40" />
+                    </Border>
+                    <Label x:Name="catMainsLabel" Text="Mains" FontSize="11" HeightRequest="16"
+                           VerticalTextAlignment="Center" HorizontalOptions="Center"
+                           FontFamily="PoppinsRegular" TextColor="{StaticResource InkSecondary}" />
+                </VerticalStackLayout>
+                <Button Grid.Column="1" BackgroundColor="Transparent" BorderWidth="0"
+                        CommandParameter="Mains" Clicked="OnCategoryClicked" />
+
+                <VerticalStackLayout Grid.Column="2" Spacing="6" HorizontalOptions="Center">
+                    <Border x:Name="catDumplingsBubble" WidthRequest="56" HeightRequest="56"
+                            StrokeShape="RoundRectangle 28" StrokeThickness="1"
+                            Stroke="{StaticResource BorderHairline}" BackgroundColor="{StaticResource BgSurface}"
+                            Shadow="{StaticResource Elevation}">
+                        <Image Source="food_xiao_long_bao.png" WidthRequest="40" HeightRequest="40" />
+                    </Border>
+                    <Label x:Name="catDumplingsLabel" Text="Dumplings" FontSize="11" HeightRequest="16"
+                           VerticalTextAlignment="Center" HorizontalOptions="Center"
+                           FontFamily="PoppinsRegular" TextColor="{StaticResource InkSecondary}" />
+                </VerticalStackLayout>
+                <Button Grid.Column="2" BackgroundColor="Transparent" BorderWidth="0"
+                        CommandParameter="Dumplings" Clicked="OnCategoryClicked" />
+
+                <VerticalStackLayout Grid.Column="3" Spacing="6" HorizontalOptions="Center">
+                    <Border x:Name="catDessertsBubble" WidthRequest="56" HeightRequest="56"
+                            StrokeShape="RoundRectangle 28" StrokeThickness="1"
+                            Stroke="{StaticResource BorderHairline}" BackgroundColor="{StaticResource BgSurface}"
+                            Shadow="{StaticResource Elevation}">
+                        <Image Source="food_tang_yuan.png" WidthRequest="40" HeightRequest="40" />
+                    </Border>
+                    <Label x:Name="catDessertsLabel" Text="Desserts" FontSize="11" HeightRequest="16"
+                           VerticalTextAlignment="Center" HorizontalOptions="Center"
+                           FontFamily="PoppinsRegular" TextColor="{StaticResource InkSecondary}" />
+                </VerticalStackLayout>
+                <Button Grid.Column="3" BackgroundColor="Transparent" BorderWidth="0"
+                        CommandParameter="Desserts" Clicked="OnCategoryClicked" />
+
+                <VerticalStackLayout Grid.Column="4" Spacing="6" HorizontalOptions="Center">
+                    <Border x:Name="catBeveragesBubble" WidthRequest="56" HeightRequest="56"
+                            StrokeShape="RoundRectangle 28" StrokeThickness="1"
+                            Stroke="{StaticResource BorderHairline}" BackgroundColor="{StaticResource BgSurface}"
+                            Shadow="{StaticResource Elevation}">
+                        <Image Source="food_milk_tea.png" WidthRequest="40" HeightRequest="40" />
+                    </Border>
+                    <Label x:Name="catBeveragesLabel" Text="Beverages" FontSize="11" HeightRequest="16"
+                           VerticalTextAlignment="Center" HorizontalOptions="Center"
+                           FontFamily="PoppinsRegular" TextColor="{StaticResource InkSecondary}" />
+                </VerticalStackLayout>
+                <Button Grid.Column="4" BackgroundColor="Transparent" BorderWidth="0"
+                        CommandParameter="Beverages" Clicked="OnCategoryClicked" />
+            </Grid>
+
+            <!-- Grid header: "Menu Items" 16/24, count 12/18 -->
+            <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
+                <Label Grid.Column="0" Text="Menu Items" Style="{StaticResource Title}"
+                       HeightRequest="24" VerticalTextAlignment="Center" VerticalOptions="Center" />
+                <Label x:Name="productCountLabel" Grid.Column="1" Text="8 products available"
+                       Style="{StaticResource Caption}" TextColor="{StaticResource InkMuted}"
+                       HeightRequest="18" VerticalTextAlignment="Center" VerticalOptions="Center" />
+            </Grid>
+
+            <!-- Product grid: 2 columns, gap 12, cards 196 high.
+                 Windows adds CollectionView item spacing on every side, so spacing is 0 here:
+                 each item has 6 left/right + 12 bottom padding and the list is pulled out 6 on both sides. -->
+            <CollectionView x:Name="productList" Grid.Row="4" SelectionMode="None"
+                            Margin="-6,0,-6,0">
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout Orientation="Vertical" Span="2"
+                                     VerticalItemSpacing="0" HorizontalItemSpacing="0" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Padding="6,0,6,12">
+                            <!-- Card: padding 12,14 inside a 1px stroke, gap 8 -->
+                            <Border HeightRequest="196"
+                                    Padding="14,12"
+                                    StrokeShape="RoundRectangle 16"
+                                    Stroke="{StaticResource BorderHairline}"
+                                    StrokeThickness="1"
+                                    BackgroundColor="{StaticResource BgSurface}"
+                                    Shadow="{StaticResource Elevation}">
+                                <VerticalStackLayout Spacing="8">
+                                    <Image Source="{Binding Image}" WidthRequest="96" HeightRequest="96"
+                                           Aspect="AspectFit" HorizontalOptions="Center" />
+                                    <VerticalStackLayout Spacing="1" HeightRequest="38">
+                                        <Label Text="{Binding Name}" FontFamily="PoppinsSemiBold" FontSize="15"
+                                               HeightRequest="21" VerticalTextAlignment="Center"
+                                               HorizontalOptions="Center" />
+                                        <Label Text="{Binding CardSubtitle}" FontSize="11"
+                                               HeightRequest="16" VerticalTextAlignment="Center"
+                                               TextColor="{StaticResource InkMuted}" HorizontalOptions="Center" />
+                                    </VerticalStackLayout>
+                                    <!-- Price: "₱" 12/16, whole 16/20, ".00" 11/16 on one baseline -->
+                                    <HorizontalStackLayout Spacing="1" HorizontalOptions="Center" HeightRequest="20">
+                                        <Label Text="₱" FontFamily="PoppinsSemiBold" FontSize="12"
+                                               HeightRequest="16" Margin="0,4,0,0" VerticalTextAlignment="Center"
+                                               TextColor="{StaticResource Coral}" VerticalOptions="Start" />
+                                        <Label Text="{Binding Price, StringFormat='{0:0}'}" FontFamily="PoppinsSemiBold"
+                                               FontSize="16" HeightRequest="20" VerticalTextAlignment="Center"
+                                               VerticalOptions="Start" />
+                                        <Label Text=".00" FontSize="11" TextColor="{StaticResource InkMuted}"
+                                               HeightRequest="16" Margin="0,4,0,0" VerticalTextAlignment="Center"
+                                               VerticalOptions="Start" />
+                                    </HorizontalStackLayout>
+                                </VerticalStackLayout>
+                            </Border>
+                            <!-- Transparent button = whole card is tappable -->
+                            <Button BackgroundColor="Transparent" BorderWidth="0"
+                                    CommandParameter="{Binding .}" Clicked="OnDishClicked" />
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <!-- Floating Active Order bar (only when the cart has items): 371 x 60, padding 10,10,10,20 -->
+            <Grid x:Name="activeOrderBar" Grid.Row="4" IsVisible="False"
+                  VerticalOptions="End" HeightRequest="60">
+                <Border StrokeShape="RoundRectangle 30"
+                        StrokeThickness="0"
+                        Padding="20,10,10,10"
+                        BackgroundColor="{StaticResource Coral}"
+                        Shadow="{StaticResource Elevation}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <VerticalStackLayout Grid.Column="0" Spacing="1" VerticalOptions="Center">
+                            <Label x:Name="orderCountLabel" Text="2 items added" FontFamily="PoppinsSemiBold"
+                                   FontSize="14" HeightRequest="19" VerticalTextAlignment="Center"
+                                   TextColor="{StaticResource OnBrand}" />
+                            <Label Text="Proceed to order" FontSize="11" Opacity="0.85"
+                                   HeightRequest="15" VerticalTextAlignment="Center"
+                                   TextColor="{StaticResource OnBrand}" />
+                        </VerticalStackLayout>
+                        <HorizontalStackLayout Grid.Column="1" Spacing="12">
+                            <!-- Total: "₱" 13/16, whole 17/22, ".00" 11/16 on one baseline -->
+                            <HorizontalStackLayout Spacing="1" VerticalOptions="Center" HeightRequest="22">
+                                <Label Text="₱" FontFamily="PoppinsSemiBold" FontSize="13"
+                                       HeightRequest="16" Margin="0,4,0,0" VerticalTextAlignment="Center"
+                                       TextColor="{StaticResource OnBrand}" VerticalOptions="Start" />
+                                <Label x:Name="orderTotalWholeLabel" Text="590" FontFamily="PoppinsBold" FontSize="17"
+                                       HeightRequest="22" VerticalTextAlignment="Center"
+                                       TextColor="{StaticResource OnBrand}" VerticalOptions="Start" />
+                                <Label x:Name="orderTotalDecLabel" Text=".00" FontSize="11" Opacity="0.82"
+                                       HeightRequest="16" Margin="0,5,0,0" VerticalTextAlignment="Center"
+                                       TextColor="{StaticResource OnBrand}" VerticalOptions="Start" />
+                            </HorizontalStackLayout>
+                            <Border WidthRequest="40" HeightRequest="40"
+                                    StrokeShape="RoundRectangle 20" StrokeThickness="0"
+                                    BackgroundColor="{StaticResource BgSurface}">
+                                <Image Source="ic_arrowright_coral.png" WidthRequest="19" HeightRequest="19" />
+                            </Border>
+                        </HorizontalStackLayout>
+                    </Grid>
+                </Border>
+                <Button BackgroundColor="Transparent" BorderWidth="0" Clicked="OnActiveOrderClicked" />
+            </Grid>
+        </Grid>
+
+        <!-- ===== Bottom navbar: hairline 1 + bar 76 (padding 8,16,10,16), 3 tabs 84 x 58 spaced around ===== -->
+        <BoxView Grid.Row="1" Color="{StaticResource BorderDefault}" />
+        <Grid Grid.Row="2"
+              Padding="16,8,16,10"
+              ColumnDefinitions="*,*,*"
+              BackgroundColor="{StaticResource BgSurface}"
+              Shadow="{StaticResource Glass}">
+            <VerticalStackLayout Grid.Column="0" Spacing="5" WidthRequest="84"
+                                 HorizontalOptions="Center" VerticalOptions="Center">
+                <Image Source="ic_utensils_coral.png" WidthRequest="22" HeightRequest="22" />
+                <Label Text="Home" Style="{StaticResource Badge}"
+                       HeightRequest="16" VerticalTextAlignment="Center"
+                       TextColor="{StaticResource Coral}" HorizontalOptions="Center" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="1" Spacing="5" WidthRequest="84"
+                                 HorizontalOptions="Center" VerticalOptions="Center">
+                <Image Source="ic_receipt_muted.png" WidthRequest="22" HeightRequest="22" />
+                <Label Text="Order History" Style="{StaticResource Badge}"
+                       HeightRequest="16" VerticalTextAlignment="Center"
+                       TextColor="{StaticResource InkMuted}" HorizontalOptions="Center" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="2" Spacing="5" WidthRequest="84"
+                                 HorizontalOptions="Center" VerticalOptions="Center">
+                <Image Source="ic_settings_muted.png" WidthRequest="22" HeightRequest="22" />
+                <Label Text="Settings" Style="{StaticResource Badge}"
+                       HeightRequest="16" VerticalTextAlignment="Center"
+                       TextColor="{StaticResource InkMuted}" HorizontalOptions="Center" />
+            </VerticalStackLayout>
+        </Grid>
+
+        <!-- ===== Dish sheet layer (covers the whole page) ===== -->
+        <Grid x:Name="sheetLayer" Grid.RowSpan="3" IsVisible="False">
+
+            <!-- Backdrop: tap outside the sheet closes it -->
+            <BoxView x:Name="sheetBackdrop" Color="{StaticResource Backdrop}" />
+            <Button BackgroundColor="Transparent" BorderWidth="0" Clicked="OnCloseSheetClicked" />
+
+            <!-- The sheet (740 high, top corners 24). Its StrokeShape also clips the dark arch. -->
+            <Border x:Name="dishSheet"
+                    HeightRequest="740"
+                    VerticalOptions="End"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 24,24,0,0"
+                    BackgroundColor="{StaticResource BgCanvas}">
+                <!-- Hero 264, options 342, pinned footer 134 -->
+                <Grid RowDefinitions="264,342,134">
+
+                    <!-- Curved product hero (clips the arch at 264) -->
+                    <Grid Grid.Row="0" IsClippedToBounds="True">
+                        <!-- Figma arch: 580 x 298 at y -34, bottom radius 290 = a circle of radius 290
+                             whose bottom touches y 264. A 580 circle placed at y -316 draws the same curve.
+                             Negative side margins (411 + 2 x 84.5 = 580) let it be wider than the sheet;
+                             a WidthRequest alone gets squeezed to the sheet width. -->
+                        <Border HeightRequest="580"
+                                VerticalOptions="Start"
+                                Margin="-84.5,-316,-84.5,0"
+                                StrokeThickness="0"
+                                StrokeShape="RoundRectangle 290"
+                                BackgroundColor="{StaticResource InkPrimary}">
+                            <!-- Pattern 580 x 340 at y -34 with "fill": the 1024 tile scaled to 580 x 580,
+                                 centred, so its top sits at -154 (= 162 inside the circle) -->
+                            <Grid>
+                                <Image Source="pattern_lowpoly.png" Aspect="Fill"
+                                       WidthRequest="580" HeightRequest="580"
+                                       Margin="0,162,0,0" VerticalOptions="Start" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Hero content: padding 10,20,12,20, gap 2 -->
+                        <VerticalStackLayout Padding="20,10,20,12" Spacing="2">
+                            <!-- Grabber 116 x 5 -->
+                            <Border WidthRequest="116" HeightRequest="5"
+                                    StrokeThickness="0" StrokeShape="RoundRectangle 2.5"
+                                    BackgroundColor="{StaticResource Grabber}" Opacity="0.72" />
+                            <!-- Title: name 22/30, subtitle 12/18, gap 1 (top padding set per dish in code) -->
+                            <VerticalStackLayout x:Name="sheetTitleStack" Padding="0,6,0,0" Spacing="1"
+                                                 HorizontalOptions="Center">
+                                <Label x:Name="sheetNameLabel" Text="Hot Pot" Style="{StaticResource Heading1}"
+                                       HeightRequest="30" VerticalTextAlignment="Center"
+                                       TextColor="{StaticResource OnBrand}" HorizontalOptions="Center" />
+                                <Label x:Name="sheetSubtitleLabel" Text="Sichuan Spicy Mala Broth" Style="{StaticResource Caption}"
+                                       HeightRequest="18" VerticalTextAlignment="Center"
+                                       TextColor="{StaticResource BorderStrong}" HorizontalOptions="Center" />
+                            </VerticalStackLayout>
+                            <Image x:Name="sheetImage" Source="food_hot_pot.png" Aspect="AspectFit"
+                                   WidthRequest="134" HeightRequest="134" HorizontalOptions="Center" />
+                            <!-- Price: "₱" 14/20, whole 22/26, ".00" 13/18 on one baseline, gap 2 -->
+                            <HorizontalStackLayout Spacing="2" HorizontalOptions="Center" HeightRequest="26">
+                                <Label Text="₱" FontFamily="PoppinsSemiBold" FontSize="14"
+                                       HeightRequest="20" Margin="0,6,0,0" VerticalTextAlignment="Center"
+                                       TextColor="{StaticResource Coral}" VerticalOptions="Start" />
+                                <Label x:Name="sheetPriceLabel" Text="380" FontFamily="PoppinsBold" FontSize="22"
+                                       HeightRequest="26" VerticalTextAlignment="Center"
+                                       TextColor="{StaticResource OnBrand}" VerticalOptions="Start" />
+                                <Label Text=".00" FontSize="13" TextColor="{StaticResource BorderStrong}"
+                                       HeightRequest="18" Margin="0,7,0,0" VerticalTextAlignment="Center"
+                                       VerticalOptions="Start" />
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+
+                        <!-- Larger invisible hit area over the grabber -->
+                        <Button WidthRequest="160" HeightRequest="28" VerticalOptions="Start"
+                                BackgroundColor="Transparent" BorderWidth="0"
+                                Clicked="OnCloseSheetClicked" />
+                    </Grid>
+
+                    <!-- Scrollable options area: padding 14,22,18,22 -->
+                    <ScrollView Grid.Row="1">
+                        <VerticalStackLayout Padding="22,14,22,18">
+                            <!-- Allergen tags (built in code): padding 2,0,18,0, gap 8 -->
+                            <HorizontalStackLayout x:Name="allergenStrip" Spacing="8" Padding="0,2,0,18"
+                                                   HeightRequest="46" HorizontalOptions="Center" />
+                            <!-- Section title 17/24 + 10 bottom padding -->
+                            <Label Text="Order Details" FontFamily="PoppinsSemiBold" FontSize="17"
+                                   HeightRequest="24" VerticalTextAlignment="Center" Margin="0,0,0,10" />
+                            <BoxView HeightRequest="1" Color="{StaticResource BorderDefault}" />
+                            <!-- Option rows (built in code from dish.Options) -->
+                            <VerticalStackLayout x:Name="optionRows" />
+                        </VerticalStackLayout>
+                    </ScrollView>
+
+                    <!-- Pinned footer: padding 12,22,18,22, gap 10: quantity bar 48 + add button 46 -->
+                    <VerticalStackLayout Grid.Row="2" Padding="22,12,22,18" Spacing="10"
+                                         BackgroundColor="{StaticResource BgCanvas}">
+                        <!-- Quantity bar: dark pill, padding 9,10,9,18; stepper 30 / gap 14 -->
+                        <Border HeightRequest="48" Padding="18,9,10,9"
+                                StrokeThickness="0" StrokeShape="RoundRectangle 24"
+                                BackgroundColor="{StaticResource InkPrimary}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Grid.Column="0" Text="Quantity" Style="{StaticResource BodyMedium}"
+                                       HeightRequest="21" VerticalTextAlignment="Center"
+                                       TextColor="{StaticResource OnBrand}" VerticalOptions="Center" />
+                                <HorizontalStackLayout Grid.Column="1" Spacing="14">
+                                    <ImageButton x:Name="minusButton" Source="ic_minus_light.png"
+                                                 WidthRequest="30" HeightRequest="30" CornerRadius="15" Padding="7.5"
+                                                 BorderWidth="0"
+                                                 BackgroundColor="{StaticResource InkSecondary}"
+                                                 Clicked="OnMinusClicked" />
+                                    <Label x:Name="quantityLabel" Text="1" FontFamily="PoppinsSemiBold" FontSize="16"
+                                           TextColor="{StaticResource OnBrand}" VerticalOptions="Center"
+                                           HeightRequest="24" VerticalTextAlignment="Center" />
+                                    <ImageButton x:Name="plusButton" Source="ic_plus_light.png"
+                                                 WidthRequest="30" HeightRequest="30" CornerRadius="15" Padding="7.5"
+                                                 BorderWidth="0"
+                                                 BackgroundColor="{StaticResource Coral}"
+                                                 Clicked="OnPlusClicked" />
+                                </HorizontalStackLayout>
+                            </Grid>
+                        </Border>
+                        <!-- Add to Order: 46 high, radius 12; text = ButtonText values (Styles are for Labels, so repeated here) -->
+                        <Button x:Name="addToOrderButton"
+                                Text="Add to Order  •  ₱475.00"
+                                HeightRequest="46" CornerRadius="12" Padding="20,0"
+                                FontFamily="PoppinsSemiBold" FontSize="14" CharacterSpacing="0.11"
+                                TextColor="{StaticResource OnBrand}"
+                                BackgroundColor="{StaticResource Coral}"
+                                BorderWidth="0"
+                                Clicked="OnAddToOrderClicked" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</ContentPage>
