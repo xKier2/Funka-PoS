@@ -35,10 +35,10 @@
 Before cloning, ensure your machine has:
 
 - **Git** installed
-- **.NET SDK 8.0** (or **.NET 9.0**) — [Download .NET](https://dotnet.microsoft.com/download)
+- **.NET SDK 11.0** — [Download .NET](https://dotnet.microsoft.com/download)
 - **.NET MAUI Workload**
 - **IDE (recommended):**
-  - **Windows:** [Visual Studio 2022](https://visualstudio.microsoft.com/) (v17.8+) with the **.NET Multi-platform App UI development** workload enabled
+  - **Windows:** [Visual Studio 2026](https://visualstudio.microsoft.com/) (v18+) with the **.NET Multi-platform App UI development** workload enabled
   - **macOS / Windows (CLI or VS Code):** Visual Studio Code with the **C# Dev Kit** & **.NET MAUI** extensions
 - **Target Device / Emulator:** Android Emulator (API 29+) or a physical Android device with USB Debugging enabled *(macOS required for iOS builds)*
 
@@ -81,9 +81,9 @@ dotnet restore
 
 ### 4. Build and Run
 
-#### Option A — Using Visual Studio 2022 (Recommended)
+#### Option A — Using Visual Studio 2026 (Recommended)
 
-1. Open `FunkaPos.sln` in Visual Studio 2022.
+1. Open `Funka.sln` in Visual Studio 2026.
 2. Select your target framework and emulator/device in the toolbar (e.g., **Android Emulator**).
 3. Press **F5** (or click **Run**) to build and deploy the app.
 
@@ -93,7 +93,7 @@ Run on **Android** (with an emulator running or device connected):
 
 ```bash
 
-dotnet build -t:Run -f net8.0-android
+dotnet build -t:Run -f net11.0-android
 
 ```
 
@@ -101,7 +101,7 @@ Run on **Windows**:
 
 ```bash
 
-dotnet build -t:Run -f net8.0-windows10.0.19041.0
+dotnet build -t:Run -f net11.0-windows10.0.19041.0
 
 ```
 
@@ -109,11 +109,9 @@ Run on **iOS Simulator** *(macOS only)*:
 
 ```bash
 
-dotnet build -t:Run -f net8.0-ios
+dotnet build -t:Run -f net11.0-ios
 
 ```
-
-*(Replace `net8.0-*` with `net9.0-*` if your project targets .NET 9.)*
 
 ---
 

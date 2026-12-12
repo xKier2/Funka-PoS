@@ -69,6 +69,11 @@ public class OrderService
         var employee = await App.Db.SignIn(employeeCode, password);
         if (employee == null)
             return false;
+
+        // Isolate sessions: clear any orphaned unsaved cart rows from a previous unclosed shift
+        if (CurrentEmployee == null || CurrentEmployee.Id != employee.Id)
+            await App.Db.ClearCart();
+
         CurrentEmployee = employee;
         ShiftStartedAt = DateTime.Now;
         await Refresh();

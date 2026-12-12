@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using Funka.Services;
 
 namespace Funka.Data;
 
@@ -20,17 +22,23 @@ public partial class FunkaDatabase
     {
         try
         {
+            InputGuard.EnsureAdmin();
             await Init();
             var staff = await conn!.Table<Employees>().Where(e => e.Role == "Cashier")
                 .OrderBy(e => e.EmployeeCode).ToListAsync();
             if (!string.IsNullOrWhiteSpace(search))
-                staff = staff.Where(e => e.EmployeeCode.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)
-                                      || e.FullName.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+            {
+                string q = InputGuard.SanitizeText(search, InputGuard.MaxSearchLength, stripFormulaPrefix: false);
+                if (q != "")
+                    staff = staff.Where(e => e.EmployeeCode.Contains(q, StringComparison.OrdinalIgnoreCase)
+                                          || e.FullName.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+            }
             return staff;
         }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Failed to read staff. {0}", ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.GetStaff] {ex}");
+            StatusMessage = "Could not load staff accounts.";
         }
         return new List<Employees>();
     }
@@ -40,21 +48,40 @@ public partial class FunkaDatabase
     {
         try
         {
+            InputGuard.EnsureAdmin();
             await Init();
             if (string.IsNullOrWhiteSpace(employeeCode) || string.IsNullOrWhiteSpace(fullName))
                 return "Enter the employee ID and full name.";
-            if (password.Length < 6)
-                return "The password needs at least 6 characters.";
-            string code = employeeCode.Trim().ToUpperInvariant();
+
+            string code = employeeCode.Trim();
+            if (!Regex.IsMatch(code, @"^[0-9]+$"))
+                return "Employee ID must contain numbers only.";
+            if (code.Length < 3 || code.Length > InputGuard.MaxEmployeeIdLength)
+                return $"Employee ID must be 3 to {InputGuard.MaxEmployeeIdLength} digits.";
+
+            string cleanName = InputGuard.SanitizePersonName(fullName);
+            if (cleanName.Length < 2)
+                return "Enter a valid full name (letters, spaces, hyphens, and periods only).";
+
+            if (!Regex.IsMatch(password ?? "", @"^[0-9]+$"))
+                return "Password must contain numbers only.";
+            if (password!.Length < InputGuard.MinPasswordLength || password.Length > InputGuard.MaxPasswordLength)
+                return $"The password must be {InputGuard.MinPasswordLength} to {InputGuard.MaxPasswordLength} digits.";
+
             if (await conn!.Table<Employees>().Where(e => e.EmployeeCode == code).CountAsync() > 0)
                 return string.Format("{0} is already used by another account.", code);
 
-            await conn.InsertAsync(NewEmployee(code, fullName, "Cashier", password));
+            await conn.InsertAsync(NewEmployee(code, cleanName, "Cashier", password));
             return "";
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return ex.Message;
         }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Failed to add the cashier. {0}", ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.AddCashier] {ex}");
+            StatusMessage = "Could not create the cashier account.";
             return StatusMessage;
         }
     }
@@ -64,12 +91,31 @@ public partial class FunkaDatabase
     {
         try
         {
+            InputGuard.EnsureAdmin();
             await Init();
-            await conn!.ExecuteAsync("UPDATE Employees SET IsActive = ? WHERE Id = ?", active, employeeId);
+            await conn!.ExecuteAsync("UPDATE Employees SET IsActive = ? WHERE Id = ? AND Role = 'Cashier'", active, employeeId);
         }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Failed to update the account. {0}", ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.SetEmployeeActive] {ex}");
+            StatusMessage = "Could not update the account status.";
+            throw;
+        }
+    }
+
+    /// <summary>Deletes a cashier account from SQLite (never removes Admin accounts).</summary>
+    public async Task RemoveCashier(int employeeId)
+    {
+        try
+        {
+            InputGuard.EnsureAdmin();
+            await Init();
+            await conn!.ExecuteAsync("DELETE FROM Employees WHERE Id = ? AND Role = 'Cashier'", employeeId);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.RemoveCashier] {ex}");
+            StatusMessage = "Could not remove the account.";
             throw;
         }
     }
@@ -79,17 +125,25 @@ public partial class FunkaDatabase
     {
         try
         {
+            InputGuard.EnsureAdmin();
             await Init();
-            if (newPassword.Length < 6)
-                return "The password needs at least 6 characters.";
+            if (!Regex.IsMatch(newPassword ?? "", @"^[0-9]+$"))
+                return "Password must contain numbers only.";
+            if (newPassword!.Length < InputGuard.MinPasswordLength || newPassword.Length > InputGuard.MaxPasswordLength)
+                return $"The password must be {InputGuard.MinPasswordLength} to {InputGuard.MaxPasswordLength} digits.";
             byte[] salt = System.Security.Cryptography.RandomNumberGenerator.GetBytes(16);
-            await conn!.ExecuteAsync("UPDATE Employees SET PasswordSalt = ?, PasswordHash = ? WHERE Id = ?",
+            await conn!.ExecuteAsync("UPDATE Employees SET PasswordSalt = ?, PasswordHash = ? WHERE Id = ? AND Role = 'Cashier'",
                 Convert.ToBase64String(salt), HashPassword(newPassword, salt), employeeId);
             return "";
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            return ex.Message;
+        }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Failed to reset the password. {0}", ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.ResetPassword] {ex}");
+            StatusMessage = "Could not reset the password.";
             return StatusMessage;
         }
     }
@@ -101,12 +155,14 @@ public partial class FunkaDatabase
     {
         try
         {
+            InputGuard.EnsureAuthenticated();
             await Init();
             return await conn!.Table<MenuItems>().Where(i => i.IsActive).OrderBy(i => i.SortOrder).ToListAsync();
         }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Failed to read products. {0}", ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.GetAdminProducts] {ex}");
+            StatusMessage = "Could not read products.";
         }
         return new List<MenuItems>();
     }
@@ -115,12 +171,14 @@ public partial class FunkaDatabase
     {
         try
         {
+            InputGuard.EnsureAdmin();
             await Init();
             return await conn!.Table<MenuItems>().Where(i => i.Id == menuItemId).FirstOrDefaultAsync();
         }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Failed to read the product. {0}", ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.GetProduct] {ex}");
+            StatusMessage = "Could not read the product.";
         }
         return null;
     }
@@ -131,6 +189,7 @@ public partial class FunkaDatabase
         var result = new List<ProductGroupEdit>();
         try
         {
+            InputGuard.EnsureAdmin();
             await Init();
             var groups = await conn!.Table<MenuOptionGroups>().Where(g => g.MenuItemId == menuItemId)
                 .OrderBy(g => g.SortOrder).ToListAsync();
@@ -143,7 +202,8 @@ public partial class FunkaDatabase
         }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Failed to read the option groups. {0}", ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.GetProductGroups] {ex}");
+            StatusMessage = "Could not read the option groups.";
         }
         return result;
     }
@@ -154,13 +214,15 @@ public partial class FunkaDatabase
         var counts = new Dictionary<int, int>();
         try
         {
+            InputGuard.EnsureAdmin();
             await Init();
             foreach (var g in await conn!.Table<MenuOptionGroups>().ToListAsync())
                 counts[g.MenuItemId] = counts.GetValueOrDefault(g.MenuItemId) + 1;
         }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Failed to count option groups. {0}", ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.GetGroupCounts] {ex}");
+            StatusMessage = "Could not count option groups.";
         }
         return counts;
     }
@@ -170,12 +232,14 @@ public partial class FunkaDatabase
     {
         try
         {
+            InputGuard.EnsureAdmin();
             await Init();
             await conn!.ExecuteAsync("UPDATE MenuItems SET IsAvailable = ? WHERE Id = ?", available, menuItemId);
         }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Failed to update the product. {0}", ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.SetProductAvailable] {ex}");
+            StatusMessage = "Could not update product availability.";
             throw;
         }
     }
@@ -186,6 +250,7 @@ public partial class FunkaDatabase
     {
         try
         {
+            InputGuard.EnsureAdmin();
             await Init();
             var categories = await conn!.Table<Categories>().ToListAsync();
             var category = categories.FirstOrDefault(c => c.Id == item.CategoryId);
@@ -194,21 +259,73 @@ public partial class FunkaDatabase
                 StatusMessage = "Choose a category.";
                 return 0;
             }
-            if (string.IsNullOrWhiteSpace(item.Name))
+
+            string cleanName = InputGuard.SanitizeText(item.Name, InputGuard.MaxProductNameLength);
+            if (cleanName == "")
             {
-                StatusMessage = "Enter the product name.";
+                StatusMessage = "Enter a valid product name.";
                 return 0;
             }
-            if (item.BasePrice <= 0)
+            if (item.BasePrice <= 0 || item.BasePrice > InputGuard.MaxUnitPrice)
             {
-                StatusMessage = "Enter a base price above ₱0.";
+                StatusMessage = $"Enter a base price between ₱1.00 and ₱{InputGuard.MaxUnitPrice:N2}.";
                 return 0;
             }
 
-            item.Name = item.Name.Trim();
-            item.Subtitle = item.Subtitle.Trim();
+            string cleanHero = InputGuard.SanitizeText(item.HeroSubtitle, InputGuard.MaxSubtitleLength);
+            string cleanSub = InputGuard.SanitizeText(item.Subtitle, InputGuard.MaxSubtitleLength);
+            item.Name = cleanName;
+            item.HeroSubtitle = cleanHero;
+            item.Subtitle = cleanSub != "" ? cleanSub : cleanHero;
             if (item.HeroSubtitle == "")
                 item.HeroSubtitle = item.Subtitle;
+
+            // Sanitize allergens list
+            var sanitizedAllergens = GetAllergens(item)
+                .Select(a => InputGuard.SanitizeText(a, InputGuard.MaxAllergenLength))
+                .Where(a => a != "")
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(20)
+                .ToList();
+            SetAllergens(item, sanitizedAllergens);
+
+            // Validate and sanitize every option group and choice
+            foreach (var edit in groups)
+            {
+                string groupName = InputGuard.SanitizeText(edit.Group.Name, InputGuard.MaxGroupNameLength);
+                if (groupName == "")
+                {
+                    StatusMessage = "Every option group needs a valid name.";
+                    return 0;
+                }
+                edit.Group.Name = groupName;
+                edit.Group.SelectionMode = edit.Group.SelectionMode == "multi" ? "multi" : "single";
+
+                var validChoices = new List<MenuOptionChoices>();
+                foreach (var c in edit.Choices)
+                {
+                    string choiceLabel = InputGuard.SanitizeText(c.Label, InputGuard.MaxChoiceLabelLength);
+                    if (choiceLabel == "")
+                        continue;
+                    if (c.PriceDelta < 0 || c.PriceDelta > InputGuard.MaxUnitPrice)
+                    {
+                        StatusMessage = $"Option price for \"{choiceLabel}\" must be between ₱0.00 and ₱{InputGuard.MaxUnitPrice:N2}.";
+                        return 0;
+                    }
+                    c.Label = choiceLabel;
+                    c.Summary = InputGuard.SanitizeText(c.Summary, InputGuard.MaxChoiceLabelLength);
+                    if (c.CartLabel != "-")
+                        c.CartLabel = InputGuard.SanitizeText(c.CartLabel, InputGuard.MaxChoiceLabelLength);
+                    validChoices.Add(c);
+                }
+                if (validChoices.Count == 0)
+                {
+                    StatusMessage = $"Option group \"{groupName}\" needs at least one valid choice.";
+                    return 0;
+                }
+                edit.Choices = validChoices;
+            }
+
             if (item.ImageKey == "")
                 item.ImageKey = category.IconKey; // no photo picker in the design: use the category's picture
             item.IsActive = true;
@@ -248,9 +365,14 @@ public partial class FunkaDatabase
             });
             return item.Id;
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            StatusMessage = ex.Message;
+        }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Failed to save the product. {0}", ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.SaveProduct] {ex}");
+            StatusMessage = "Could not save the product.";
         }
         return 0;
     }
@@ -260,13 +382,15 @@ public partial class FunkaDatabase
     {
         try
         {
+            InputGuard.EnsureAdmin();
             await Init();
             await conn!.ExecuteAsync("UPDATE MenuItems SET IsActive = 0, IsAvailable = 0 WHERE Id = ?", menuItemId);
             await conn.ExecuteAsync("DELETE FROM ActiveCartItems WHERE MenuItemId = ?", menuItemId);
         }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Failed to delete the product. {0}", ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.DeleteProduct] {ex}");
+            StatusMessage = "Could not delete the product.";
             throw;
         }
     }
@@ -274,7 +398,16 @@ public partial class FunkaDatabase
     // Allergens are stored as a JSON list in MenuItems.AllergensJson; these keep JSON out of the pages.
     public static List<string> GetAllergens(MenuItems item)
     {
-        return JsonSerializer.Deserialize<List<string>>(item.AllergensJson) ?? new List<string>();
+        try
+        {
+            if (string.IsNullOrWhiteSpace(item.AllergensJson))
+                return new List<string>();
+            return JsonSerializer.Deserialize<List<string>>(item.AllergensJson) ?? new List<string>();
+        }
+        catch
+        {
+            return new List<string>();
+        }
     }
 
     public static void SetAllergens(MenuItems item, List<string> allergens)
@@ -299,6 +432,7 @@ public partial class FunkaDatabase
     {
         try
         {
+            InputGuard.EnsureAdmin();
             await Init();
             string from = fromDate.ToString("yyyy-MM-dd");
             string to = toDate.ToString("yyyy-MM-dd");
@@ -308,7 +442,8 @@ public partial class FunkaDatabase
         }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Failed to read revenue. {0}", ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.GetPaidOrders] {ex}");
+            StatusMessage = "Could not load revenue orders.";
         }
         return new List<Orders>();
     }

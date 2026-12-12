@@ -1,5 +1,6 @@
 using System.Globalization;
 using Funka.Data;
+using Funka.Services;
 
 namespace Funka.Pages;
 
@@ -15,8 +16,21 @@ public partial class OrderHistoryPage : ContentPage
 
 	private async void OnNavigatedTo(object sender, NavigatedToEventArgs e)
 	{
-		// New orders may have been paid since the page was last shown
-		await ShowOrders();
+		if (!InputGuard.IsAuthenticated)
+		{
+			await Shell.Current.GoToAsync("//login", false);
+			return;
+		}
+		try
+		{
+			// New orders may have been paid since the page was last shown
+			await ShowOrders();
+		}
+		catch (Exception ex)
+		{
+			System.Diagnostics.Debug.WriteLine($"[OrderHistoryPage.OnNavigatedTo] {ex}");
+			await DisplayAlertAsync("Order History", "Could not load today's orders.", "OK");
+		}
 	}
 
 	// Reads today's orders and the chip counts from SQLite and fills the list
@@ -48,7 +62,7 @@ public partial class OrderHistoryPage : ContentPage
 	// Turns one Orders row into the texts and colors one card shows
 	private OrderCard MakeCard(Orders order)
 	{
-		DateTime paidAt = DateTime.Parse(order.CreatedAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+		DateTime paidAt = InputGuard.ParseIsoOrFallback(order.CreatedAt);
 		string items = order.ItemCount == 1 ? "1 item" : $"{order.ItemCount} items";
 		bool isCash = order.PaymentMethod == "Cash";
 

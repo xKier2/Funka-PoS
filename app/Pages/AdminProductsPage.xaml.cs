@@ -1,4 +1,5 @@
 using Funka.Data;
+using Funka.Services;
 
 namespace Funka.Pages;
 
@@ -19,6 +20,11 @@ public partial class AdminProductsPage : ContentPage
 
 	private async void OnNavigatedTo(object sender, NavigatedToEventArgs e)
 	{
+		if (!InputGuard.IsAdmin)
+		{
+			await Shell.Current.GoToAsync("//login", false);
+			return;
+		}
 		// Products may have been added, edited or deleted in the editor
 		await ShowProducts();
 	}
@@ -139,7 +145,8 @@ public partial class AdminProductsPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Products", ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[AdminProductsPage.OnToggleClicked] {ex}");
+			await DisplayAlertAsync("Products", "Could not update product availability.", "OK");
 		}
 		await ShowProducts();
 	}
@@ -200,7 +207,8 @@ public partial class AdminProductsPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Sign Out", ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[AdminProductsPage.OnConfirmSignOutClicked] {ex}");
+			await DisplayAlertAsync("Sign Out", "Could not complete sign-out.", "OK");
 		}
 	}
 

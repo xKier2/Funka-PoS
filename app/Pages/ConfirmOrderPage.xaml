@@ -196,7 +196,7 @@
                                 <Border Grid.Column="1" BackgroundColor="{StaticResource BgCanvas}" Stroke="{StaticResource BorderDefault}"
                                         StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0"
                                         WidthRequest="87" HeightRequest="32">
-                                    <Entry x:Name="CashEntry" Keyboard="Numeric"
+                                    <Entry x:Name="CashEntry" Keyboard="Numeric" MaxLength="14"
                                            FontFamily="PoppinsSemiBold" FontSize="13" HorizontalTextAlignment="Center"
                                            VerticalTextAlignment="Center" Margin="-2,0,2,0"
                                            TextChanged="OnCashTextChanged" />
@@ -458,7 +458,7 @@
                 <!-- Reference Number Input (314 x 40, radius 12, padding 0/14). The Windows Entry already has 11 of left padding, so 3 here. -->
                 <Border HeightRequest="40" BackgroundColor="{StaticResource BgCanvas}" Stroke="{StaticResource BorderDefault}"
                         StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="3,0,14,0">
-                    <Entry x:Name="RefEntry" Placeholder="Ref # (optional, e.g. 884210)" FontSize="12"
+                    <Entry x:Name="RefEntry" Placeholder="Ref # (optional, e.g. 884210)" FontSize="12" MaxLength="24"
                            PlaceholderColor="{StaticResource InkMuted}" TextColor="{StaticResource InkPrimary}"
                            Keyboard="Numeric" VerticalOptions="Center" />
                 </Border>

@@ -225,21 +225,32 @@
                                                                TextColor="{Binding BadgeColor}" />
                                                     </Border>
                                                 </HorizontalStackLayout>
-                                                <!-- Reset Password pill 130 x 31: padding 6,12,6,11 inside the stroke, lock 12, gap 5 -->
-                                                <Grid Grid.Column="1" WidthRequest="130" HeightRequest="31">
-                                                    <Border StrokeShape="RoundRectangle 15.5" Stroke="{StaticResource BorderDefault}"
-                                                            StrokeThickness="1" Padding="11,0,12,0"
-                                                            BackgroundColor="{StaticResource BgCanvas}">
-                                                        <HorizontalStackLayout Spacing="5" VerticalOptions="Center">
-                                                            <Image Source="ic_lock_ink.png" WidthRequest="12" HeightRequest="12"
-                                                                   VerticalOptions="Center" />
-                                                            <Label Text="Reset Password" FontFamily="PoppinsSemiBold" FontSize="11"
-                                                                   HeightRequest="17" VerticalTextAlignment="Center" VerticalOptions="Center" />
-                                                        </HorizontalStackLayout>
-                                                    </Border>
-                                                    <Button Style="{StaticResource TapArea}" CommandParameter="{Binding .}"
-                                                            Clicked="OnResetClicked" />
-                                                </Grid>
+                                                <!-- Reset Password pill 130 x 31 + Remove pill 31 x 31 -->
+                                                <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
+                                                    <Grid WidthRequest="130" HeightRequest="31">
+                                                        <Border StrokeShape="RoundRectangle 15.5" Stroke="{StaticResource BorderDefault}"
+                                                                StrokeThickness="1" Padding="11,0,12,0"
+                                                                BackgroundColor="{StaticResource BgCanvas}">
+                                                            <HorizontalStackLayout Spacing="5" VerticalOptions="Center">
+                                                                <Image Source="ic_lock_ink.png" WidthRequest="12" HeightRequest="12"
+                                                                       VerticalOptions="Center" />
+                                                                <Label Text="Reset Password" FontFamily="PoppinsSemiBold" FontSize="11"
+                                                                       HeightRequest="17" VerticalTextAlignment="Center" VerticalOptions="Center" />
+                                                            </HorizontalStackLayout>
+                                                        </Border>
+                                                        <Button Style="{StaticResource TapArea}" CommandParameter="{Binding .}"
+                                                                Clicked="OnResetClicked" />
+                                                    </Grid>
+                                                    <Grid WidthRequest="31" HeightRequest="31">
+                                                        <Border StrokeShape="RoundRectangle 15.5" StrokeThickness="0"
+                                                                BackgroundColor="{StaticResource DangerSoft}">
+                                                            <Image Source="ic_trash_danger.png" WidthRequest="14" HeightRequest="14"
+                                                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                                                        </Border>
+                                                        <Button Style="{StaticResource TapArea}" CommandParameter="{Binding .}"
+                                                                Clicked="OnRemoveClicked" />
+                                                    </Grid>
+                                                </HorizontalStackLayout>
                                             </Grid>
                                         </VerticalStackLayout>
                                     </Border>
@@ -312,7 +323,8 @@
                                 <Grid ColumnDefinitions="16,*" ColumnSpacing="10">
                                     <Image Source="ic_idbadge_muted.png" WidthRequest="16" HeightRequest="16" VerticalOptions="Center" />
                                     <Entry x:Name="idEntry" Grid.Column="1" Style="{StaticResource PopupEntry}"
-                                           Placeholder="e.g. EMP-0107" Completed="OnIdCompleted" />
+                                           Placeholder="e.g. 123456" Keyboard="Numeric" MaxLength="12"
+                                           TextChanged="OnIdTextChanged" Completed="OnIdCompleted" />
                                 </Grid>
                             </Border>
                         </VerticalStackLayout>
@@ -322,7 +334,7 @@
                                 <Grid ColumnDefinitions="16,*" ColumnSpacing="10">
                                     <Image Source="ic_users_muted.png" WidthRequest="16" HeightRequest="16" VerticalOptions="Center" />
                                     <Entry x:Name="nameEntry" Grid.Column="1" Style="{StaticResource PopupEntry}"
-                                           Placeholder="e.g. Kier Gabriel Tongol" Completed="OnNameCompleted" />
+                                           Placeholder="e.g. Kier Gabriel Tongol" MaxLength="60" Completed="OnNameCompleted" />
                                 </Grid>
                             </Border>
                         </VerticalStackLayout>
@@ -333,7 +345,8 @@
                                 <Grid ColumnDefinitions="15,*" ColumnSpacing="10">
                                     <Image Source="ic_lock_muted.png" WidthRequest="15" HeightRequest="15" VerticalOptions="Center" />
                                     <Entry x:Name="passwordEntry" Grid.Column="1" Style="{StaticResource PopupEntry}"
-                                           IsPassword="True" Placeholder="Password" Completed="OnPasswordCompleted" />
+                                           IsPassword="True" Placeholder="Password" Keyboard="Numeric" MaxLength="20"
+                                           TextChanged="OnPasswordTextChanged" Completed="OnPasswordCompleted" />
                                 </Grid>
                             </Border>
                         </VerticalStackLayout>
