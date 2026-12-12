@@ -164,7 +164,7 @@
                             <VerticalStackLayout Spacing="6">
                                 <Label Text="Product Name" Style="{StaticResource FieldLabel}" />
                                 <Border Style="{StaticResource InputBox}">
-                                    <Entry x:Name="NameEntry" Style="{StaticResource FieldEntry}"
+                                    <Entry x:Name="NameEntry" Style="{StaticResource FieldEntry}" MaxLength="50"
                                            Placeholder="e.g. Laksa Noodles" TextChanged="OnFieldTextChanged" />
                                 </Border>
                             </VerticalStackLayout>
@@ -191,7 +191,7 @@
                                 <VerticalStackLayout Grid.Column="1" Spacing="6">
                                     <Label Text="Base Price (PHP)" Style="{StaticResource FieldLabel}" />
                                     <Border Style="{StaticResource InputBox}">
-                                        <Entry x:Name="PriceEntry" Style="{StaticResource FieldEntry}" Keyboard="Numeric"
+                                        <Entry x:Name="PriceEntry" Style="{StaticResource FieldEntry}" Keyboard="Numeric" MaxLength="12"
                                                Placeholder="₱ 0.00" TextChanged="OnFieldTextChanged" />
                                     </Border>
                                 </VerticalStackLayout>
@@ -208,7 +208,7 @@
                             <VerticalStackLayout Spacing="6">
                                 <Label Text="Description / Subtitle" Style="{StaticResource FieldLabel}" />
                                 <Border Style="{StaticResource InputBox}">
-                                    <Entry x:Name="SubtitleEntry" Style="{StaticResource FieldEntry}"
+                                    <Entry x:Name="SubtitleEntry" Style="{StaticResource FieldEntry}" MaxLength="100"
                                            Placeholder="Short dish subtitle..." TextChanged="OnFieldTextChanged" />
                                 </Border>
                             </VerticalStackLayout>
@@ -236,7 +236,7 @@
                                 <!-- New allergen input (not in Figma: DisplayPromptAsync is not used) -->
                                 <Grid x:Name="AllergenInputRow" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" IsVisible="False">
                                     <Border Grid.Column="0" Style="{StaticResource InputBox}" HeightRequest="36" Padding="3,0,10,0">
-                                        <Entry x:Name="AllergenEntry" Style="{StaticResource FieldEntry}" FontSize="12"
+                                        <Entry x:Name="AllergenEntry" Style="{StaticResource FieldEntry}" FontSize="12" MaxLength="28"
                                                Placeholder="e.g. Peanuts" TextChanged="OnFieldTextChanged"
                                                Completed="OnAllergenSubmitClicked" />
                                     </Border>

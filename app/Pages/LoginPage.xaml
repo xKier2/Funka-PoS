@@ -77,8 +77,9 @@
                                     <Image Source="ic_idbadge_muted.png" WidthRequest="17" HeightRequest="17"
                                            VerticalOptions="Center" />
                                     <Entry x:Name="IdEntry" Grid.Column="1" Margin="-1,0,0,0"
-                                           Placeholder="e.g. EMP-0104" FontFamily="PoppinsRegular" FontSize="13"
+                                           Placeholder="e.g. 123456" FontFamily="PoppinsRegular" FontSize="13"
                                            PlaceholderColor="{StaticResource InkMuted}" TextColor="{StaticResource InkPrimary}"
+                                           Keyboard="Numeric" MaxLength="12" TextChanged="OnIdTextChanged"
                                            VerticalOptions="Center" Completed="OnIdCompleted" />
                                 </Grid>
                             </Border>
@@ -97,6 +98,7 @@
                                     <Entry x:Name="PasswordEntry" Grid.Column="1" Margin="-1,0,10,0" IsPassword="True"
                                            Placeholder="Enter password" FontFamily="PoppinsRegular" FontSize="13"
                                            PlaceholderColor="{StaticResource InkMuted}" TextColor="{StaticResource InkPrimary}"
+                                           Keyboard="Numeric" MaxLength="20" TextChanged="OnPasswordTextChanged"
                                            VerticalOptions="Center" Completed="OnPasswordCompleted" />
                                     <!-- Eye: muted while hidden, ink while the password is visible -->
                                     <Image x:Name="EyeIcon" Grid.Column="2" Source="ic_eye_muted.png"

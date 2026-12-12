@@ -1,4 +1,5 @@
 using Funka.Models;
+using Funka.Services;
 
 namespace Funka.Pages;
 
@@ -27,6 +28,11 @@ public partial class HomePage : ContentPage
 
 	private async void OnNavigatedTo(object sender, NavigatedToEventArgs e)
 	{
+		if (!InputGuard.IsAuthenticated)
+		{
+			await Shell.Current.GoToAsync("//login", false);
+			return;
+		}
 		// Load the cart, next order number and menu from SQLite
 		// (the cart may have changed on the Confirm page)
 		await App.Order.Refresh();
@@ -143,6 +149,29 @@ public partial class HomePage : ContentPage
 			dishSheet.TranslateTo(0, 740, Motion.SheetOut, Motion.SheetOutEasing),
 			sheetBackdrop.FadeTo(0, Motion.SheetOut));
 		sheetLayer.IsVisible = false;
+	}
+
+	// Keeps the dark arch and its doodle pattern proportional to the sheet width.
+	// Figma (411 wide): a 580 circle (= width x 580/411) whose bottom touches the hero's 264 line,
+	// with the pattern covering the visible bottom 298 of it.
+	const double HeroHeight = 264;
+	const double PatternHeight = 298;
+
+	private void OnDishSheetSizeChanged(object? sender, EventArgs e)
+	{
+		double width = dishSheet.Width;
+		if (width <= 0)
+			return;
+
+		double arch = Math.Round(width * 580.0 / 411.0, 1);
+		double side = (arch - width) / 2;
+
+		heroArch.HeightRequest = arch;
+		heroArch.Margin = new Thickness(-side, HeroHeight - arch, -side, 0);
+		heroArch.StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = arch / 2 };
+
+		heroPattern.HeightRequest = PatternHeight;
+		heroPattern.Margin = new Thickness(0, arch - PatternHeight, 0, 0);
 	}
 
 	private void ShowDish(Dish dish)
@@ -530,7 +559,8 @@ public partial class HomePage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Error", "Could not load the drawer. " + ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[HomePage.LoadDrawer] {ex}");
+			await DisplayAlertAsync("Error", "Could not load the staff drawer.", "OK");
 		}
 	}
 
@@ -632,7 +662,8 @@ public partial class HomePage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Error", "Could not sign out. " + ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[HomePage.OnConfirmSignOutClicked] {ex}");
+			await DisplayAlertAsync("Error", "Could not complete sign-out.", "OK");
 		}
 	}
 

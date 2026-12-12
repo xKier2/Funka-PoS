@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Security.Cryptography;
 using Funka.Data;
 using Funka.Services;
 
@@ -34,11 +36,16 @@ public partial class ConfirmOrderPage : ContentPage
 
 	private string Money(decimal amount)
 	{
-		return "₱" + amount.ToString("#,0.00");
+		return "₱" + amount.ToString("#,0.00", CultureInfo.InvariantCulture);
 	}
 
 	private async void OnNavigatedTo(object sender, NavigatedToEventArgs e)
 	{
+		if (!InputGuard.IsAuthenticated)
+		{
+			await Shell.Current.GoToAsync("//login", false);
+			return;
+		}
 		await App.Order.Refresh(); // cart from SQLite
 
 		// Popups are closed whenever the page is shown
@@ -202,18 +209,18 @@ public partial class ConfirmOrderPage : ContentPage
 
 	private void SetupCashChips()
 	{
-		decimal total = App.Order.Total;
+		decimal total = Math.Clamp(App.Order.Total, 0m, InputGuard.MaxCashTendered);
 
-		// Next ₱100 above the total, then the next ₱500 above that (590 -> 600 -> 1,000)
-		roundAmount = Math.Ceiling(total / 100) * 100;
-		if (roundAmount == total)
-			roundAmount += 100;
-		bigAmount = Math.Ceiling(roundAmount / 500) * 500;
-		if (bigAmount == roundAmount)
-			bigAmount += 500;
+		// Next ₱100 above the total, then the next ₱500 above that (590 -> 600 -> 1,000), guarded against overflow
+		roundAmount = Math.Min(InputGuard.MaxCashTendered, Math.Ceiling(total / 100m) * 100m);
+		if (roundAmount == total && roundAmount + 100m <= InputGuard.MaxCashTendered)
+			roundAmount += 100m;
+		bigAmount = Math.Min(InputGuard.MaxCashTendered, Math.Ceiling(roundAmount / 500m) * 500m);
+		if (bigAmount == roundAmount && bigAmount + 500m <= InputGuard.MaxCashTendered)
+			bigAmount += 500m;
 
-		RoundLabel.Text = "₱" + roundAmount.ToString("#,0");
-		BigLabel.Text = "₱" + bigAmount.ToString("#,0");
+		RoundLabel.Text = "₱" + roundAmount.ToString("#,0", CultureInfo.InvariantCulture);
+		BigLabel.Text = "₱" + bigAmount.ToString("#,0", CultureInfo.InvariantCulture);
 
 		// The design starts on the biggest chip
 		CashEntry.Text = Money(bigAmount);
@@ -242,9 +249,8 @@ public partial class ConfirmOrderPage : ContentPage
 
 	private void RefreshCash()
 	{
-		string text = (CashEntry.Text ?? "").Replace("₱", "").Replace(",", "").Trim();
-		if (!decimal.TryParse(text, out cashReceived))
-			cashReceived = 0;
+		if (!InputGuard.TryParseMoney(CashEntry.Text, 0m, InputGuard.MaxCashTendered, out cashReceived))
+			cashReceived = 0m;
 
 		decimal change = cashReceived - App.Order.Total;
 		ChangeLabel.Text = Money(change < 0 ? 0 : change);
@@ -290,14 +296,15 @@ public partial class ConfirmOrderPage : ContentPage
 		}
 		else
 		{
-			try
+			if (!InputGuard.TryParseMoney(CashEntry.Text, 0.01m, InputGuard.MaxCashTendered, out decimal validCash))
 			{
-				if (cashReceived < App.Order.Total)
-					throw new Exception("Cash received is less than the total amount.");
+				await DisplayAlertAsync("Cash Payment", $"Enter a valid cash amount up to ₱{InputGuard.MaxCashTendered:N2}.", "OK");
+				return;
 			}
-			catch (Exception ex)
+			cashReceived = validCash;
+			if (cashReceived < App.Order.Total)
 			{
-				await DisplayAlertAsync("Cash Payment", ex.Message, "OK");
+				await DisplayAlertAsync("Cash Payment", "Cash received is less than the total amount.", "OK");
 				return;
 			}
 
@@ -334,16 +341,23 @@ public partial class ConfirmOrderPage : ContentPage
 
 	private async void OnConfirmQrClicked(object sender, EventArgs e)
 	{
-		await PayAndShowSuccess((RefEntry.Text ?? "").Trim());
+		string? validRef = InputGuard.ValidateReference(RefEntry.Text);
+		if (validRef == null)
+		{
+			await DisplayAlertAsync("QRPh Reference",
+				"Reference number may only contain letters, numbers, and hyphens (up to 24 characters).", "OK");
+			return;
+		}
+		await PayAndShowSuccess(validRef);
 	}
 
 	// ---------- Paying ----------
 
 	private async Task PayAndShowSuccess(string reference)
 	{
-		// Use the typed QR reference, or make a short one (6 digits)
+		// Use the validated QR reference, or generate a cryptographically random 6-digit reference
 		if (reference == "")
-			reference = new Random().Next(100000, 1000000).ToString();
+			reference = RandomNumberGenerator.GetInt32(100000, 1000000).ToString(CultureInfo.InvariantCulture);
 
 		App.Order.Reference = reference;
 		App.Order.AmountTendered = App.Order.Payment == PaymentMethod.Cash ? cashReceived : 0;
@@ -372,10 +386,8 @@ public partial class ConfirmOrderPage : ContentPage
 		PaidQrLogo.IsVisible = order.PaymentMethod == "QRPh";
 		PaidOrderLabel.Text = order.OrderNumber;
 		PaidTypeLabel.Text = $"{order.OrderType} • {order.ItemCount} " + (order.ItemCount == 1 ? "item" : "items");
-		if (DateTime.TryParse(order.CreatedAt, out DateTime paidAt))
-			PaidDateLabel.Text = paidAt.ToString("MMM d, yyyy • h:mm tt", System.Globalization.CultureInfo.InvariantCulture);
-		else
-			PaidDateLabel.Text = order.CreatedAt;
+		DateTime paidAt = InputGuard.ParseIsoOrFallback(order.CreatedAt);
+		PaidDateLabel.Text = paidAt.ToString("MMM d, yyyy • h:mm tt", CultureInfo.InvariantCulture);
 
 		// The full-screen success page dissolves in over the page (and the QR popup, if open)
 		SuccessScreen.Opacity = 0;

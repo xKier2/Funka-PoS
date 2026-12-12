@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Funka.Data;
+using Funka.Services;
 
 namespace Funka.Pages;
 
@@ -21,6 +23,11 @@ public partial class AdminCashiersPage : ContentPage
 
 	private async void OnNavigatedTo(object sender, NavigatedToEventArgs e)
 	{
+		if (!InputGuard.IsAdmin)
+		{
+			await Shell.Current.GoToAsync("//login", false);
+			return;
+		}
 		// Accounts may have changed (sign-ins) since the page was last shown
 		await ShowStaff();
 	}
@@ -74,24 +81,17 @@ public partial class AdminCashiersPage : ContentPage
 	// ("Kier Gabriel Tongol" = KG, "Loraynejazs C. Gutierrez" = LG, as in the design)
 	private string Initials(string fullName)
 	{
-		string initials = "";
-		foreach (string word in fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-		{
-			if (word.TrimEnd('.').Length <= 1 && initials != "")
-				continue;
-			initials += char.ToUpper(word[0]);
-			if (initials.Length == 2)
-				break;
-		}
-		return initials;
+		return InputGuard.SafeInitials(fullName);
 	}
 
 	// "Today, 8:00 AM", "Dec 10, 6:15 PM" or "Never"
 	private string SignInText(string lastSignInAt)
 	{
-		if (lastSignInAt == "")
+		if (string.IsNullOrWhiteSpace(lastSignInAt))
 			return "Never";
-		DateTime at = DateTime.Parse(lastSignInAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+		if (!DateTime.TryParse(lastSignInAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime at)
+			&& !DateTime.TryParse(lastSignInAt, CultureInfo.CurrentCulture, DateTimeStyles.None, out at))
+			return "Never";
 		string time = at.ToString("h:mm tt", CultureInfo.InvariantCulture);
 		if (at.Date == DateTime.Today)
 			return "Today, " + time;
@@ -113,7 +113,35 @@ public partial class AdminCashiersPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Error", "Could not update the account. " + ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[AdminCashiersPage.OnToggleClicked] {ex}");
+			await DisplayAlertAsync("Error", "Could not update the account status.", "OK");
+		}
+		await ShowStaff();
+	}
+
+	// Remove cashier button: confirms, then deletes the account from SQLite.
+	private async void OnRemoveClicked(object? sender, EventArgs e)
+	{
+		if (sender is not Button btn || btn.CommandParameter is not StaffCard card)
+			return;
+
+		bool confirm = await DisplayAlertAsync(
+			"Remove Cashier",
+			$"Remove {card.Employee.FullName} ({card.Employee.EmployeeCode})? This cannot be undone.",
+			"Remove",
+			"Cancel");
+
+		if (!confirm)
+			return;
+
+		try
+		{
+			await App.Db.RemoveCashier(card.Employee.Id);
+		}
+		catch (Exception ex)
+		{
+			System.Diagnostics.Debug.WriteLine($"[AdminCashiersPage.OnRemoveClicked] {ex}");
+			await DisplayAlertAsync("Error", "Could not remove the account.", "OK");
 		}
 		await ShowStaff();
 	}
@@ -179,6 +207,36 @@ public partial class AdminCashiersPage : ContentPage
 		passwordEntry.Unfocus();
 		popupLayer.IsVisible = false;
 		resetTarget = null;
+	}
+
+	// Allow digits 0-9 only in Employee ID (blocks letters & special characters as typed/pasted).
+	private void OnIdTextChanged(object? sender, TextChangedEventArgs e)
+	{
+		if (string.IsNullOrEmpty(e.NewTextValue))
+			return;
+		string digitsOnly = Regex.Replace(e.NewTextValue, @"[^0-9]", "");
+		if (digitsOnly.Length > InputGuard.MaxEmployeeIdLength)
+			digitsOnly = digitsOnly[..InputGuard.MaxEmployeeIdLength];
+		if (digitsOnly != e.NewTextValue)
+		{
+			idEntry.Text = digitsOnly;
+			idEntry.CursorPosition = digitsOnly.Length;
+		}
+	}
+
+	// Allow digits 0-9 only in Password (blocks letters & special characters as typed/pasted).
+	private void OnPasswordTextChanged(object? sender, TextChangedEventArgs e)
+	{
+		if (string.IsNullOrEmpty(e.NewTextValue))
+			return;
+		string digitsOnly = Regex.Replace(e.NewTextValue, @"[^0-9]", "");
+		if (digitsOnly.Length > InputGuard.MaxPasswordLength)
+			digitsOnly = digitsOnly[..InputGuard.MaxPasswordLength];
+		if (digitsOnly != e.NewTextValue)
+		{
+			passwordEntry.Text = digitsOnly;
+			passwordEntry.CursorPosition = digitsOnly.Length;
+		}
 	}
 
 	// Enter moves to the next field; Enter in the password field saves
@@ -278,7 +336,8 @@ public partial class AdminCashiersPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Sign Out", ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[AdminCashiersPage.OnConfirmSignOutClicked] {ex}");
+			await DisplayAlertAsync("Sign Out", "Could not complete sign-out.", "OK");
 		}
 	}
 

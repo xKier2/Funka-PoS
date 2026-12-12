@@ -1,5 +1,6 @@
 using System.Globalization;
 using Funka.Data;
+using Funka.Services;
 
 namespace Funka.Pages;
 
@@ -58,6 +59,11 @@ public partial class SettingsPage : ContentPage
 
 	private async void OnNavigatedTo(object sender, NavigatedToEventArgs e)
 	{
+		if (!InputGuard.IsAuthenticated)
+		{
+			await Shell.Current.GoToAsync("//login", false);
+			return;
+		}
 		try
 		{
 			settings = await App.Db.GetSettings();
@@ -92,7 +98,8 @@ public partial class SettingsPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Error", "Could not load settings. " + ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[SettingsPage.OnNavigatedTo] {ex}");
+			await DisplayAlertAsync("Error", "Could not load settings.", "OK");
 		}
 	}
 
@@ -124,7 +131,8 @@ public partial class SettingsPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Error", "Could not save the order type. " + ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[SettingsPage.SaveOrderType] {ex}");
+			await DisplayAlertAsync("Error", "Could not save the order type.", "OK");
 		}
 	}
 
@@ -167,7 +175,8 @@ public partial class SettingsPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Error", "Could not save the sound setting. " + ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[SettingsPage.OnSoundClicked] {ex}");
+			await DisplayAlertAsync("Error", "Could not save the sound setting.", "OK");
 		}
 	}
 
@@ -184,7 +193,8 @@ public partial class SettingsPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Error", "Could not save the receipt setting. " + ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[SettingsPage.OnAutoReceiptClicked] {ex}");
+			await DisplayAlertAsync("Error", "Could not save the receipt setting.", "OK");
 		}
 	}
 
@@ -253,11 +263,12 @@ public partial class SettingsPage : ContentPage
 			SalesSummary cash = await App.Db.GetTodaySales("Cash");
 			SalesSummary qrph = await App.Db.GetTodaySales("QRPh");
 			string cashier = App.Order.CurrentEmployee != null
-				? $"{App.Order.CurrentEmployee.FullName} ({App.Order.CurrentEmployee.EmployeeCode})"
+				? $"{InputGuard.SanitizeText(App.Order.CurrentEmployee.FullName, InputGuard.MaxPersonNameLength)} ({InputGuard.SanitizeText(App.Order.CurrentEmployee.EmployeeCode, InputGuard.MaxEmployeeIdLength)})"
 				: "-";
+			string cleanTerminal = InputGuard.SanitizeText(TerminalLabel.Text.Replace("Terminal ", ""), 20, stripFormulaPrefix: false);
 
 			string summary =
-				$"Terminal: {TerminalLabel.Text.Replace("Terminal ", "")}\n" +
+				$"Terminal: {cleanTerminal}\n" +
 				$"Cashier: {cashier}\n" +
 				$"Shift started: {App.Order.ShiftStartedAt.ToString("MMM d, yyyy h:mm tt", CultureInfo.InvariantCulture)}\n" +
 				$"Orders today: {all.OrderCount}\n" +
@@ -269,7 +280,8 @@ public partial class SettingsPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Error", "Could not build the shift summary. " + ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[SettingsPage.OnExportClicked] {ex}");
+			await DisplayAlertAsync("Error", "Could not build the shift summary.", "OK");
 		}
 	}
 

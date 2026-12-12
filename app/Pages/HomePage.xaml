@@ -276,6 +276,7 @@
 
             <!-- The sheet (740 high, top corners 24). Its StrokeShape also clips the dark arch. -->
             <Border x:Name="dishSheet"
+                    SizeChanged="OnDishSheetSizeChanged"
                     HeightRequest="740"
                     VerticalOptions="End"
                     StrokeThickness="0"
@@ -290,18 +291,20 @@
                              whose bottom touches y 264. A 580 circle placed at y -316 draws the same curve.
                              Negative side margins (411 + 2 x 84.5 = 580) let it be wider than the sheet;
                              a WidthRequest alone gets squeezed to the sheet width. -->
-                        <Border HeightRequest="580"
+                        <!-- Sizes below are the 411-wide defaults; OnDishSheetSizeChanged rescales the arch
+                             and the pattern to the real sheet width so they always cover the hero. -->
+                        <Border x:Name="heroArch"
+                                HeightRequest="580"
                                 VerticalOptions="Start"
                                 Margin="-84.5,-316,-84.5,0"
                                 StrokeThickness="0"
                                 StrokeShape="RoundRectangle 290"
                                 BackgroundColor="{StaticResource InkPrimary}">
-                            <!-- Pattern 580 x 340 at y -34 with "fill": the 1024 tile scaled to 580 x 580,
-                                 centred, so its top sits at -154 (= 162 inside the circle) -->
+                            <!-- Pattern covers only the visible part of the circle (bottom 298), AspectFill so it never stretches -->
                             <Grid>
-                                <Image Source="pattern_lowpoly.png" Aspect="Fill"
-                                       WidthRequest="580" HeightRequest="580"
-                                       Margin="0,162,0,0" VerticalOptions="Start" />
+                                <Image x:Name="heroPattern" Source="pattern_lowpoly.png" Aspect="AspectFill"
+                                       HeightRequest="298" HorizontalOptions="Fill"
+                                       Margin="0,282,0,0" VerticalOptions="Start" />
                             </Grid>
                         </Border>
 

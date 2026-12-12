@@ -1,6 +1,8 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using SQLite;
 using Funka.Models;
+using Funka.Services;
 
 namespace Funka.Data;
 
@@ -45,6 +47,8 @@ public partial class FunkaDatabase
             await Seed();
         if (await conn.Table<Employees>().CountAsync() == 0)
             await SeedEmployees();
+        else
+            await MigrateLegacyStarterCashier();
         if (await conn.Table<Employees>().Where(e => e.Role == "Admin").CountAsync() == 0)
             await conn.InsertAsync(NewEmployee(SeedAdminCode, "Store Admin", "Admin", SeedAdminPassword));
     }
@@ -65,26 +69,34 @@ public partial class FunkaDatabase
 
     // ---------- Staff sign-in ----------
 
-    // Starter account for a fresh install. Change it after the first sign-in.
-    // (Development value: also the account the DEBUG login capture uses.)
-    public const string SeedEmployeeCode = "EMP-0104";
-    public const string SeedEmployeePassword = "funka-cashier-01";
+    // Starter account for a fresh install (numeric-only 0-9 to match LoginPage validation).
+    public const string SeedEmployeeCode = "0104";
+    public const string SeedEmployeePassword = "010400";
     // Default admin account (requested by the owner). Signing in with it opens the admin panel.
     public const string SeedAdminCode = "123";
     public const string SeedAdminPassword = "123";
 
     private async Task SeedEmployees()
     {
+        await conn!.InsertAsync(NewEmployee(SeedEmployeeCode, "Store Cashier", "Cashier", SeedEmployeePassword));
+    }
+
+    // Upgrades the old unreachable non-numeric starter account ("EMP-0104") on existing dev DBs so it can sign in.
+    private async Task MigrateLegacyStarterCashier()
+    {
+        var legacy = await conn!.Table<Employees>()
+            .Where(e => e.EmployeeCode == "EMP-0104" && e.Role == "Cashier" && e.LastSignInAt == "")
+            .FirstOrDefaultAsync();
+        if (legacy == null)
+            return;
+        if (await conn.Table<Employees>().Where(e => e.EmployeeCode == SeedEmployeeCode).CountAsync() > 0)
+            return;
+
         byte[] salt = System.Security.Cryptography.RandomNumberGenerator.GetBytes(16);
-        await conn!.InsertAsync(new Employees
-        {
-            EmployeeCode = SeedEmployeeCode,
-            FullName = "Store Cashier",
-            Role = "Cashier",
-            PasswordSalt = Convert.ToBase64String(salt),
-            PasswordHash = HashPassword(SeedEmployeePassword, salt),
-            IsActive = true,
-        });
+        legacy.EmployeeCode = SeedEmployeeCode;
+        legacy.PasswordSalt = Convert.ToBase64String(salt);
+        legacy.PasswordHash = HashPassword(SeedEmployeePassword, salt);
+        await conn.UpdateAsync(legacy);
     }
 
     private static string HashPassword(string password, byte[] salt)
@@ -100,7 +112,12 @@ public partial class FunkaDatabase
         try
         {
             await Init();
-            string code = employeeCode.Trim().ToUpperInvariant();
+            string code = (employeeCode ?? "").Trim().ToUpperInvariant();
+            if (code == "" || code.Length > InputGuard.MaxEmployeeIdLength || !Regex.IsMatch(code, @"^[0-9]+$"))
+                return null;
+            if (string.IsNullOrEmpty(password) || password.Length > InputGuard.MaxPasswordLength || !Regex.IsMatch(password, @"^[0-9]+$"))
+                return null;
+
             var employee = await conn!.Table<Employees>()
                 .Where(e => e.EmployeeCode == code && e.IsActive).FirstOrDefaultAsync();
             if (employee == null)
@@ -118,7 +135,8 @@ public partial class FunkaDatabase
         }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Failed to sign in. {0}", ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.SignIn] {ex}");
+            StatusMessage = "Unable to verify credentials right now.";
         }
         return null;
     }
@@ -292,7 +310,9 @@ public partial class FunkaDatabase
             }
             if (!string.IsNullOrWhiteSpace(query))
             {
-                items = items.Where(i => i.Name.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+                string q = InputGuard.SanitizeText(query, InputGuard.MaxSearchLength, stripFormulaPrefix: false);
+                if (q != "")
+                    items = items.Where(i => i.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
             }
 
             var groups = await conn.Table<MenuOptionGroups>().OrderBy(g => g.SortOrder).ToListAsync();
@@ -304,26 +324,44 @@ public partial class FunkaDatabase
                 foreach (var g in groups.Where(g => g.MenuItemId == item.Id))
                 {
                     var rows = choices.Where(c => c.OptionGroupId == g.Id && c.IsAvailable).ToList();
+                    if (rows.Count == 0)
+                        continue; // Guard against empty option groups causing out-of-range indexing on HomePage
+
                     var list = new List<OptionChoice>();
                     foreach (var c in rows)
                     {
                         string? summary = c.Summary == "" ? null : c.Summary;
                         string? cart = c.CartLabel == "" ? null : (c.CartLabel == "-" ? "" : c.CartLabel);
-                        list.Add(new OptionChoice(c.Label, c.PriceDelta, summary, cart) { Id = c.Id });
+                        list.Add(new OptionChoice(c.Label, Math.Max(0m, c.PriceDelta), summary, cart) { Id = c.Id });
                     }
                     int def = Math.Max(0, rows.FindIndex(c => c.IsDefault));
-                    options.Add(new OptionGroup(g.Name, g.IconKey, g.IconCoral, Enum.Parse<AccentMode>(g.AccentMode), def, list));
+                    if (!Enum.TryParse<AccentMode>(g.AccentMode, ignoreCase: true, out AccentMode accent))
+                        accent = AccentMode.Never;
+                    options.Add(new OptionGroup(g.Name, g.IconKey, g.IconCoral, accent, def, list));
                 }
 
-                var code = categories.First(c => c.Id == item.CategoryId).Name;
-                var allergens = JsonSerializer.Deserialize<List<string>>(item.AllergensJson) ?? new List<string>();
-                result.Add(new Dish(item.Name.ToLower().Replace(" ", ""), item.Name, item.Subtitle, item.HeroSubtitle,
-                    item.BasePrice, Enum.Parse<Category>(code), item.ImageKey, allergens, options) { DbId = item.Id });
+                var catRow = categories.FirstOrDefault(c => c.Id == item.CategoryId);
+                if (catRow == null || !Enum.TryParse<Category>(catRow.Name, ignoreCase: true, out Category parsedCategory))
+                    parsedCategory = Category.Mains;
+
+                List<string> allergens;
+                try
+                {
+                    allergens = JsonSerializer.Deserialize<List<string>>(item.AllergensJson) ?? new List<string>();
+                }
+                catch
+                {
+                    allergens = new List<string>();
+                }
+
+                result.Add(new Dish(item.Name.ToLowerInvariant().Replace(" ", ""), item.Name, item.Subtitle, item.HeroSubtitle,
+                    item.BasePrice, parsedCategory, item.ImageKey, allergens, options) { DbId = item.Id });
             }
         }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Failed to read the menu. {0}", ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.GetMenu] {ex}");
+            StatusMessage = "Could not read the menu.";
         }
         return result;
     }
@@ -351,8 +389,16 @@ public partial class FunkaDatabase
         {
             await Init();
 
-            if (quantity < 1)
-                throw new Exception("Quantity must be at least 1");
+            if (quantity < 1 || quantity > InputGuard.MaxLineQuantity)
+                throw new ArgumentOutOfRangeException(nameof(quantity), $"Quantity must be between 1 and {InputGuard.MaxLineQuantity}.");
+
+            if (selected.Length != dish.Options.Count)
+                throw new ArgumentException("Invalid option selection.");
+            for (int i = 0; i < selected.Length; i++)
+            {
+                if (selected[i] < 0 || selected[i] >= dish.Options[i].Choices.Count)
+                    throw new ArgumentOutOfRangeException(nameof(selected), "Selected option choice is out of range.");
+            }
 
             var line = new CartLine(dish, selected, quantity); // computes prices and the summary text
             var choiceIds = dish.Options.Select((g, i) => g.Choices[selected[i]].Id).ToList();
@@ -364,7 +410,8 @@ public partial class FunkaDatabase
 
             if (existing != null)
             {
-                existing.Quantity += quantity;
+                int newQty = Math.Min(InputGuard.MaxLineQuantity, existing.Quantity + quantity);
+                existing.Quantity = newQty;
                 existing.LineTotal = existing.UnitPrice * existing.Quantity;
                 await conn.UpdateAsync(existing);
             }
@@ -388,7 +435,8 @@ public partial class FunkaDatabase
         }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Failed to add {0}. Error: {1}", dish.Name, ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.AddToCart] {ex}");
+            StatusMessage = $"Could not add {dish.Name} to the order.";
         }
     }
 
@@ -435,32 +483,80 @@ public partial class FunkaDatabase
     {
         try
         {
+            InputGuard.EnsureAuthenticated();
             await Init();
+
+            if (orderType != "Dine-In" && orderType != "Takeout")
+            {
+                StatusMessage = "Invalid order type.";
+                return null;
+            }
+            if (paymentMethod != "Cash" && paymentMethod != "QRPh")
+            {
+                StatusMessage = "Invalid payment method.";
+                return null;
+            }
+            string? cleanRef = InputGuard.ValidateReference(paymentReference);
+            if (cleanRef == null)
+            {
+                StatusMessage = "Reference number may only contain letters, numbers, and hyphens (up to 24 characters).";
+                return null;
+            }
+
             Orders? order = null;
+            string? validationError = null;
 
             await conn!.RunInTransactionAsync(tran =>
             {
                 var cart = tran.Table<ActiveCartItems>().OrderBy(c => c.Id).ToList();
                 if (cart.Count == 0)
-                    throw new Exception("The cart is empty");
+                {
+                    validationError = "The cart is empty.";
+                    return;
+                }
 
-                // 1. Next number from the settings row.
+                // 1. Money. Prices already include VAT.
+                decimal subtotal = cart.Sum(c => c.LineTotal);
+                decimal total = subtotal;
+                if (total <= 0 || total > InputGuard.MaxCashTendered)
+                {
+                    validationError = "Order total is out of valid range.";
+                    return;
+                }
+
+                decimal tendered;
+                if (paymentMethod == "Cash")
+                {
+                    if (amountTendered < 0 || amountTendered > InputGuard.MaxCashTendered)
+                    {
+                        validationError = "Cash received amount is invalid.";
+                        return;
+                    }
+                    // amountTendered == 0 is allowed only for automated exact-amount debug seeding; otherwise require >= total
+                    tendered = amountTendered == 0 ? total : amountTendered;
+                    if (tendered < total)
+                    {
+                        validationError = "Cash received is less than the total amount.";
+                        return;
+                    }
+                }
+                else
+                {
+                    tendered = total;
+                }
+
+                // 2. Next number from the settings row.
                 var settings = tran.Get<PosSettings>(1);
                 settings.OrderSequenceCounter++;
                 int seq = settings.OrderSequenceCounter;
                 var now = DateTime.Now;
+                decimal vat = Math.Round(total * settings.VatRate / (1 + settings.VatRate), 2);
 
-                // 2. Summary text: first 2 items, then "· +N more".
+                // 3. Summary text: first 2 items, then "· +N more".
                 var firstTwo = cart.Take(2).Select(c => $"{c.Quantity}× {c.ItemNameSnapshot}");
                 string summary = string.Join(" · ", firstTwo);
                 if (cart.Count > 2)
                     summary += $" · +{cart.Count - 2} more";
-
-                // 3. Money. Prices already include VAT.
-                decimal subtotal = cart.Sum(c => c.LineTotal);
-                decimal total = subtotal;
-                decimal vat = Math.Round(total * settings.VatRate / (1 + settings.VatRate), 2);
-                decimal tendered = amountTendered > 0 ? amountTendered : total;
 
                 order = new Orders
                 {
@@ -477,7 +573,7 @@ public partial class FunkaDatabase
                     TotalAmount = total,
                     AmountTendered = tendered,
                     ChangeAmount = tendered - total,
-                    PaymentReference = paymentReference,
+                    PaymentReference = cleanRef,
                     CreatedDate = now.ToString("yyyy-MM-dd"),
                     CreatedAt = now.ToString("o"),
                 };
@@ -500,12 +596,23 @@ public partial class FunkaDatabase
                 tran.DeleteAll<ActiveCartItems>();
             });
 
+            if (validationError != null)
+            {
+                StatusMessage = validationError;
+                return null;
+            }
+
             StatusMessage = string.Format("Order saved ({0})", order!.OrderNumber);
             return order;
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            StatusMessage = ex.Message;
+        }
         catch (Exception ex)
         {
-            StatusMessage = string.Format("Checkout failed. Error: {0}", ex.Message);
+            System.Diagnostics.Debug.WriteLine($"[FunkaDatabase.Checkout] {ex}");
+            StatusMessage = "Checkout could not be completed. Please try again.";
         }
         return null;
     }
@@ -573,8 +680,12 @@ public partial class FunkaDatabase
             if (paymentMethod != "All")
                 orders = orders.Where(o => o.PaymentMethod == paymentMethod).ToList();
             if (!string.IsNullOrWhiteSpace(search))
-                orders = orders.Where(o => o.OrderNumber.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)
-                                        || o.ReceiptCode.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+            {
+                string q = InputGuard.SanitizeText(search, InputGuard.MaxSearchLength, stripFormulaPrefix: false);
+                if (q != "")
+                    orders = orders.Where(o => o.OrderNumber.Contains(q, StringComparison.OrdinalIgnoreCase)
+                                            || o.ReceiptCode.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+            }
             return orders;
         }
         catch (Exception ex)

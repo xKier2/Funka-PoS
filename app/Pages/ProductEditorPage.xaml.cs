@@ -1,4 +1,6 @@
+using System.Globalization;
 using Funka.Data;
+using Funka.Services;
 
 namespace Funka.Pages;
 
@@ -35,6 +37,11 @@ public partial class ProductEditorPage : ContentPage
 
 	private async void OnNavigatedTo(object sender, NavigatedToEventArgs e)
 	{
+		if (!InputGuard.IsAdmin)
+		{
+			await Shell.Current.GoToAsync("//login", false);
+			return;
+		}
 		if (loaded)
 			return;
 		loaded = true;
@@ -44,7 +51,8 @@ public partial class ProductEditorPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Product", "Could not load the product. " + ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[ProductEditorPage.OnNavigatedTo] {ex}");
+			await DisplayAlertAsync("Product", "Could not load the product.", "OK");
 		}
 	}
 
@@ -86,7 +94,7 @@ public partial class ProductEditorPage : ContentPage
 		if (!isNew)
 		{
 			NameEntry.Text = item.Name;
-			PriceEntry.Text = "₱ " + item.BasePrice.ToString("0.00");
+			PriceEntry.Text = "₱ " + item.BasePrice.ToString("0.00", CultureInfo.InvariantCulture);
 			SubtitleEntry.Text = item.HeroSubtitle != "" ? item.HeroSubtitle : item.Subtitle;
 			ProductImage.Source = item.ImageKey;
 		}
@@ -122,7 +130,8 @@ public partial class ProductEditorPage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Delete Product", ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[ProductEditorPage.OnDeleteClicked] {ex}");
+			await DisplayAlertAsync("Delete Product", "Could not delete the product.", "OK");
 		}
 	}
 
@@ -134,13 +143,20 @@ public partial class ProductEditorPage : ContentPage
 			if (editIndex >= 0)
 				ApplyDraft();
 
-			item.Name = NameEntry.Text ?? "";
+			string cleanName = InputGuard.SanitizeText(NameEntry.Text, InputGuard.MaxProductNameLength);
+			if (cleanName == "")
+				throw new InvalidOperationException("Enter a valid product name.");
+
+			if (!InputGuard.TryParseMoney(PriceEntry.Text, 1.00m, InputGuard.MaxUnitPrice, out decimal basePrice))
+				throw new InvalidOperationException($"Enter a valid base price between ₱1.00 and ₱{InputGuard.MaxUnitPrice:N2}.");
+
+			item.Name = cleanName;
 			// The field is the dish description (HeroSubtitle, as in Figma); a new product also uses it as its card subtitle
-			item.HeroSubtitle = (SubtitleEntry.Text ?? "").Trim();
+			item.HeroSubtitle = InputGuard.SanitizeText(SubtitleEntry.Text, InputGuard.MaxSubtitleLength);
 			if (item.Id == 0 || item.Subtitle == "")
 				item.Subtitle = item.HeroSubtitle;
 			item.CategoryId = categoryId;
-			item.BasePrice = ParsePrice(PriceEntry.Text);
+			item.BasePrice = basePrice;
 			item.IsAvailable = available;
 			FunkaDatabase.SetAllergens(item, allergens);
 
@@ -149,22 +165,25 @@ public partial class ProductEditorPage : ContentPage
 
 			int id = await App.Db.SaveProduct(item, groups);
 			if (id == 0)
-				throw new Exception(App.Db.StatusMessage);
+				throw new InvalidOperationException(App.Db.StatusMessage);
 			await Shell.Current.GoToAsync("..", false);
+		}
+		catch (InvalidOperationException ex)
+		{
+			await DisplayAlertAsync(ProductId == 0 ? "Create Product" : "Save Changes", ex.Message, "OK");
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync(ProductId == 0 ? "Create Product" : "Save Changes", ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[ProductEditorPage.OnSaveClicked] {ex}");
+			await DisplayAlertAsync(ProductId == 0 ? "Create Product" : "Save Changes", "Could not save the product.", "OK");
 		}
 	}
 
 	private static decimal ParsePrice(string? text)
 	{
-		string clean = (text ?? "").Replace("₱", "").Replace(",", "").Replace("+", "").Trim();
-		decimal value;
-		if (decimal.TryParse(clean, out value))
+		if (InputGuard.TryParseMoney(text, 0m, InputGuard.MaxUnitPrice, out decimal value))
 			return value;
-		return 0;
+		return 0m;
 	}
 
 	// ---------- Inputs ----------
@@ -396,8 +415,8 @@ public partial class ProductEditorPage : ContentPage
 
 	private async void OnAllergenSubmitClicked(object sender, EventArgs e)
 	{
-		string name = (AllergenEntry.Text ?? "").Trim();
-		if (name != "" && !allergens.Any(a => a.Equals(name, StringComparison.OrdinalIgnoreCase)))
+		string name = InputGuard.SanitizeText(AllergenEntry.Text, InputGuard.MaxAllergenLength);
+		if (name != "" && allergens.Count < 20 && !allergens.Any(a => a.Equals(name, StringComparison.OrdinalIgnoreCase)))
 		{
 			allergens.Add(name);
 			BuildAllergens();
@@ -650,7 +669,7 @@ public partial class ProductEditorPage : ContentPage
 		});
 
 		// Group name
-		draftNameEntry = MakeEntry(draftName, "Group name (e.g. Spicy Level)", 13);
+		draftNameEntry = MakeEntry(draftName, "Group name (e.g. Spicy Level)", 13, InputGuard.MaxGroupNameLength);
 		stack.Children.Add(MakeInputBox(draftNameEntry, 40));
 
 		// Single / Multi segmented control (same as Settings' Default Order Type)
@@ -713,13 +732,14 @@ public partial class ProductEditorPage : ContentPage
 		return card;
 	}
 
-	private Entry MakeEntry(string text, string placeholder, double size)
+	private Entry MakeEntry(string text, string placeholder, double size, int maxLength = 40)
 	{
 		Entry entry = new Entry
 		{
 			Text = text,
 			Placeholder = placeholder,
 			FontSize = size,
+			MaxLength = maxLength,
 			TextColor = Res("InkPrimary"),
 			PlaceholderColor = Res("InkMuted"),
 			VerticalOptions = LayoutOptions.Center
@@ -783,12 +803,12 @@ public partial class ProductEditorPage : ContentPage
 		row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
 		row.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(24)));
 
-		Entry label = MakeEntry(c.Label, "Choice", 12);
+		Entry label = MakeEntry(c.Label, "Choice", 12, InputGuard.MaxChoiceLabelLength);
 		draftLabelEntries.Add(label);
 		Border labelBox = MakeInputBox(label, 36);
 		row.Children.Add(labelBox);
 
-		Entry price = MakeEntry(c.PriceDelta > 0 ? c.PriceDelta.ToString("0.##") : "", "+₱ 0", 12);
+		Entry price = MakeEntry(c.PriceDelta > 0 ? c.PriceDelta.ToString("0.##", CultureInfo.InvariantCulture) : "", "+₱ 0", 12, 10);
 		price.Keyboard = Keyboard.Numeric;
 		draftPriceEntries.Add(price);
 		Border priceBox = MakeInputBox(price, 36);
@@ -917,13 +937,33 @@ public partial class ProductEditorPage : ContentPage
 	/// <summary>Validates the editor and writes it into groups (a new group gets the default settings).</summary>
 	private void ApplyDraft()
 	{
+		// Validate raw price text before overwriting so negative/invalid deltas aren't silently turned into ₱0
+		for (int i = 0; i < draftChoices.Count && i < draftPriceEntries.Count; i++)
+		{
+			string rawLabel = InputGuard.SanitizeText(i < draftLabelEntries.Count ? draftLabelEntries[i].Text : "", InputGuard.MaxChoiceLabelLength);
+			string rawPrice = (draftPriceEntries[i].Text ?? "").Trim();
+			if (rawLabel != "" && rawPrice != "")
+			{
+				if (!InputGuard.TryParseMoney(rawPrice, 0m, InputGuard.MaxUnitPrice, out _))
+					throw new InvalidOperationException($"Option price for \"{rawLabel}\" must be between ₱0.00 and ₱{InputGuard.MaxUnitPrice:N2}.");
+			}
+		}
+
 		ReadDraftEntries();
-		string name = draftName.Trim();
+		string name = InputGuard.SanitizeText(draftName, InputGuard.MaxGroupNameLength);
 		if (name == "")
-			throw new Exception("Enter the option group name.");
-		var choices = draftChoices.Where(c => c.Label.Trim() != "").ToList();
+			throw new InvalidOperationException("Enter a valid option group name.");
+		var choices = draftChoices
+			.Select(c => new MenuOptionChoices
+			{
+				Label = InputGuard.SanitizeText(c.Label, InputGuard.MaxChoiceLabelLength),
+				PriceDelta = Math.Max(0m, c.PriceDelta),
+				IsDefault = c.IsDefault
+			})
+			.Where(c => c.Label != "")
+			.ToList();
 		if (choices.Count == 0)
-			throw new Exception("Add at least one choice.");
+			throw new InvalidOperationException("Add at least one valid choice.");
 
 		ProductGroupEdit edit;
 		if (editIndex < groups.Count)
@@ -946,10 +986,10 @@ public partial class ProductEditorPage : ContentPage
 		var newChoices = new List<MenuOptionChoices>();
 		foreach (var c in choices)
 		{
-			var old = edit.Choices.FirstOrDefault(x => x.Label == c.Label.Trim());
+			var old = edit.Choices.FirstOrDefault(x => x.Label == c.Label);
 			newChoices.Add(new MenuOptionChoices
 			{
-				Label = c.Label.Trim(),
+				Label = c.Label,
 				PriceDelta = c.PriceDelta,
 				IsDefault = draftMode == "single" && c.IsDefault,
 				Summary = old == null ? "" : old.Summary,

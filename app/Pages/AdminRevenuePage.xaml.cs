@@ -1,5 +1,6 @@
 using System.Globalization;
 using Funka.Data;
+using Funka.Services;
 
 namespace Funka.Pages;
 
@@ -25,6 +26,11 @@ public partial class AdminRevenuePage : ContentPage
 
 	private async void OnNavigatedTo(object sender, NavigatedToEventArgs e)
 	{
+		if (!InputGuard.IsAdmin)
+		{
+			await Shell.Current.GoToAsync("//login", false);
+			return;
+		}
 		// New orders may have been paid since the page was last shown
 		await ShowRevenue();
 	}
@@ -106,14 +112,15 @@ public partial class AdminRevenuePage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Error", "Could not load the revenue. " + ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[AdminRevenuePage.ShowRevenue] {ex}");
+			await DisplayAlertAsync("Error", "Could not load the revenue.", "OK");
 		}
 	}
 
 	// Turns one Orders row into what one list row shows
 	private RevenueRow MakeRow(Orders order, bool showDivider)
 	{
-		DateTime paidAt = DateTime.Parse(order.CreatedAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+		DateTime paidAt = InputGuard.ParseIsoOrFallback(order.CreatedAt);
 		string items = order.ItemCount == 1 ? "1 item" : $"{order.ItemCount} items";
 		bool isCash = order.PaymentMethod == "Cash";
 
@@ -222,7 +229,8 @@ public partial class AdminRevenuePage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Error", "Could not build the revenue summary. " + ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[AdminRevenuePage.OnExportClicked] {ex}");
+			await DisplayAlertAsync("Error", "Could not build the revenue summary.", "OK");
 		}
 	}
 
@@ -270,7 +278,8 @@ public partial class AdminRevenuePage : ContentPage
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Sign Out", ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[AdminRevenuePage.OnConfirmSignOutClicked] {ex}");
+			await DisplayAlertAsync("Sign Out", "Could not complete sign-out.", "OK");
 		}
 	}
 

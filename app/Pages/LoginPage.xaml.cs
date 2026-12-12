@@ -1,7 +1,16 @@
+using System.Text.RegularExpressions;
+using Funka.Services;
+
 namespace Funka.Pages;
 
 public partial class LoginPage : ContentPage
 {
+	private const int MaxFailedAttempts = 5;
+	private static readonly TimeSpan LockoutDuration = TimeSpan.FromSeconds(30);
+
+	private int failedAttempts;
+	private DateTime? lockedUntilUtc;
+
 	public LoginPage()
 	{
 		InitializeComponent();
@@ -13,6 +22,36 @@ public partial class LoginPage : ContentPage
 		PasswordEntry.Text = "";
 		LoginCard.Opacity = 0;
 		await LoginCard.FadeTo(1, Motion.Dissolve);
+	}
+
+	// Allow digits 0-9 only in Employee ID (blocks letters & special characters as typed/pasted).
+	private void OnIdTextChanged(object? sender, TextChangedEventArgs e)
+	{
+		if (string.IsNullOrEmpty(e.NewTextValue))
+			return;
+		string digitsOnly = Regex.Replace(e.NewTextValue, @"[^0-9]", "");
+		if (digitsOnly.Length > InputGuard.MaxEmployeeIdLength)
+			digitsOnly = digitsOnly[..InputGuard.MaxEmployeeIdLength];
+		if (digitsOnly != e.NewTextValue)
+		{
+			IdEntry.Text = digitsOnly;
+			IdEntry.CursorPosition = digitsOnly.Length;
+		}
+	}
+
+	// Allow digits 0-9 only in Password (blocks letters & special characters as typed/pasted).
+	private void OnPasswordTextChanged(object? sender, TextChangedEventArgs e)
+	{
+		if (string.IsNullOrEmpty(e.NewTextValue))
+			return;
+		string digitsOnly = Regex.Replace(e.NewTextValue, @"[^0-9]", "");
+		if (digitsOnly.Length > InputGuard.MaxPasswordLength)
+			digitsOnly = digitsOnly[..InputGuard.MaxPasswordLength];
+		if (digitsOnly != e.NewTextValue)
+		{
+			PasswordEntry.Text = digitsOnly;
+			PasswordEntry.CursorPosition = digitsOnly.Length;
+		}
 	}
 
 	// Enter in the ID field moves to the password field.
@@ -42,23 +81,44 @@ public partial class LoginPage : ContentPage
 		if (!LoginButton.IsEnabled)
 			return; // already signing in
 
-		string employeeId = (IdEntry.Text ?? "").Trim();
-		string password = PasswordEntry.Text ?? "";
-
-		try
+		if (lockedUntilUtc.HasValue)
 		{
-			if (employeeId == "")
-				throw new Exception("Enter your employee ID.");
-			if (password == "")
-				throw new Exception("Enter your password.");
+			TimeSpan remaining = lockedUntilUtc.Value - DateTime.UtcNow;
+			if (remaining > TimeSpan.Zero)
+			{
+				int secs = Math.Max(1, (int)Math.Ceiling(remaining.TotalSeconds));
+				await DisplayAlertAsync("Too many attempts", $"Sign-in is temporarily locked. Try again in {secs}s.", "OK");
+				return;
+			}
+			lockedUntilUtc = null;
+			failedAttempts = 0;
 		}
-		catch (Exception ex)
+
+		string employeeId = (IdEntry.Text ?? "").Trim();
+		string password = (PasswordEntry.Text ?? "").Trim();
+
+		if (employeeId == "")
 		{
-			await DisplayAlertAsync("Sign in failed", ex.Message, "OK");
-			if (employeeId == "")
-				IdEntry.Focus();
-			else
-				PasswordEntry.Focus();
+			await DisplayAlertAsync("Sign in failed", "Enter your employee ID.", "OK");
+			IdEntry.Focus();
+			return;
+		}
+		if (employeeId.Length > InputGuard.MaxEmployeeIdLength || !Regex.IsMatch(employeeId, @"^[0-9]+$"))
+		{
+			await DisplayAlertAsync("Sign in failed", "Employee ID must contain numbers only.", "OK");
+			IdEntry.Focus();
+			return;
+		}
+		if (password == "")
+		{
+			await DisplayAlertAsync("Sign in failed", "Enter your password.", "OK");
+			PasswordEntry.Focus();
+			return;
+		}
+		if (password.Length > InputGuard.MaxPasswordLength || !Regex.IsMatch(password, @"^[0-9]+$"))
+		{
+			await DisplayAlertAsync("Sign in failed", "Password must contain numbers only.", "OK");
+			PasswordEntry.Focus();
 			return;
 		}
 
@@ -70,20 +130,33 @@ public partial class LoginPage : ContentPage
 			bool ok = await App.Order.SignIn(employeeId, password);
 			if (ok)
 			{
+				failedAttempts = 0;
+				lockedUntilUtc = null;
 				// Admins open the admin panel; cashiers open the menu
 				string start = App.Order.CurrentEmployee?.Role == "Admin" ? "//admin-products" : "//home";
 				await Shell.Current.GoToAsync(start, false);
 			}
 			else
 			{
-				await DisplayAlertAsync("Sign in failed", "Check your employee ID and password.", "OK");
+				failedAttempts++;
 				PasswordEntry.Text = "";
-				PasswordEntry.Focus();
+				if (failedAttempts >= MaxFailedAttempts)
+				{
+					lockedUntilUtc = DateTime.UtcNow.Add(LockoutDuration);
+					await DisplayAlertAsync("Too many attempts",
+						$"5 failed sign-in attempts. Please wait {(int)LockoutDuration.TotalSeconds} seconds before trying again.", "OK");
+				}
+				else
+				{
+					await DisplayAlertAsync("Sign in failed", "Check your employee ID and password.", "OK");
+					PasswordEntry.Focus();
+				}
 			}
 		}
 		catch (Exception ex)
 		{
-			await DisplayAlertAsync("Sign in failed", ex.Message, "OK");
+			System.Diagnostics.Debug.WriteLine($"[LoginPage] Sign-in error: {ex}");
+			await DisplayAlertAsync("Sign in failed", "Unable to sign in right now. Please try again.", "OK");
 		}
 		finally
 		{
