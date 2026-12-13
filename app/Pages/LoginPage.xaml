@@ -25,7 +25,7 @@
                            HorizontalOptions="Center" VerticalOptions="Center" />
                 </Border>
 
-                <VerticalStackLayout Spacing="2" HorizontalOptions="Center">    
+                <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
                     <HorizontalStackLayout Spacing="8" HeightRequest="45" HorizontalOptions="Center">
                         <Label Text="Funka" FontFamily="PoppinsBold" FontSize="30" HeightRequest="45" Padding="0,2,0,0"
                                TextColor="{StaticResource Coral}" VerticalOptions="Start" />
@@ -67,7 +67,6 @@
                             </Border>
                         </VerticalStackLayout>
 
-                        <!-- Password Field (gap 6): lock 16, gap 10, entry, gap 10, eye 17 -->
                         <VerticalStackLayout Spacing="6">
                             <Label Text="Password" FontFamily="PoppinsMedium" FontSize="12" HeightRequest="18"
                                    TextColor="{StaticResource InkPrimary}" />
@@ -82,7 +81,7 @@
                                            PlaceholderColor="{StaticResource InkMuted}" TextColor="{StaticResource InkPrimary}"
                                            Keyboard="Numeric" MaxLength="20" TextChanged="OnPasswordTextChanged"
                                            VerticalOptions="Center" Completed="OnPasswordCompleted" />
-                                    <!-- Eye: muted while hidden, ink while the password is visible -->
+
                                     <Image x:Name="EyeIcon" Grid.Column="2" Source="ic_eye_muted.png"
                                            WidthRequest="17" HeightRequest="17" VerticalOptions="Center" />
                                     <Button Grid.Column="2" Style="{StaticResource TapArea}" Clicked="OnEyeClicked" />
@@ -91,7 +90,6 @@
                         </VerticalStackLayout>
                     </VerticalStackLayout>
 
-                    <!-- CTA Login: coral pill 50, "Login" SemiBold 15 on-brand -->
                     <Grid HeightRequest="50">
                         <Border BackgroundColor="{StaticResource Coral}" StrokeThickness="0" StrokeShape="RoundRectangle 25" />
                         <Label x:Name="LoginLabel" Text="Login" FontFamily="PoppinsSemiBold" FontSize="15" HeightRequest="23"
@@ -99,14 +97,12 @@
                         <Button x:Name="LoginButton" Style="{StaticResource TapArea}" Clicked="OnLoginClicked" />
                     </Grid>
 
-                    <!-- Plain text (no prototype link). Regular 11/16 muted, centred. -->
                     <Label Text=" Forgot password? Contact your store manager." FontFamily="PoppinsRegular" FontSize="11"
                            LineHeight="1.45" HeightRequest="16" TextColor="{StaticResource InkMuted}"
                            HorizontalTextAlignment="Center" />
                 </VerticalStackLayout>
             </Border>
 
-            <!-- ===== Privacy Notice Footer (gap 4, padding 0/10) ===== -->
             <VerticalStackLayout Grid.Row="5" Spacing="4" Padding="10,0,10,0">
                 <BoxView WidthRequest="48" HeightRequest="1.5" CornerRadius="1" HorizontalOptions="Center"
                          Color="{StaticResource BorderStrong}" />
@@ -117,3 +113,4 @@
         </Grid>
     </Grid>
 </ContentPage>
+

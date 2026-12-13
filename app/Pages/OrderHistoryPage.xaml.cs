@@ -1,12 +1,11 @@
 using System.Globalization;
 using Funka.Data;
-using Funka.Services;
 
 namespace Funka.Pages;
 
 public partial class OrderHistoryPage : ContentPage
 {
-	// Selected payment chip: "All", "Cash" or "QRPh" (E-Payment)
+
 	string currentPayment = "All";
 
 	public OrderHistoryPage()
@@ -16,24 +15,9 @@ public partial class OrderHistoryPage : ContentPage
 
 	private async void OnNavigatedTo(object sender, NavigatedToEventArgs e)
 	{
-		if (!InputGuard.IsAuthenticated)
-		{
-			await Shell.Current.GoToAsync("//login", false);
-			return;
-		}
-		try
-		{
-			// New orders may have been paid since the page was last shown
-			await ShowOrders();
-		}
-		catch (Exception ex)
-		{
-			System.Diagnostics.Debug.WriteLine($"[OrderHistoryPage.OnNavigatedTo] {ex}");
-			await DisplayAlertAsync("Order History", "Could not load today's orders.", "OK");
-		}
+		await ShowOrders();
 	}
 
-	// Reads today's orders and the chip counts from SQLite and fills the list
 	private async Task ShowOrders()
 	{
 		SalesSummary all = await App.Db.GetTodaySales("All");
@@ -59,10 +43,10 @@ public partial class OrderHistoryPage : ContentPage
 		emptyLabel.IsVisible = cards.Count == 0;
 	}
 
-	// Turns one Orders row into the texts and colors one card shows
 	private OrderCard MakeCard(Orders order)
 	{
-		DateTime paidAt = InputGuard.ParseIsoOrFallback(order.CreatedAt);
+		if (!DateTime.TryParse(order.CreatedAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime paidAt))
+			paidAt = DateTime.Now;
 		string items = order.ItemCount == 1 ? "1 item" : $"{order.ItemCount} items";
 		bool isCash = order.PaymentMethod == "Cash";
 
@@ -101,7 +85,6 @@ public partial class OrderHistoryPage : ContentPage
 		await ShowOrders();
 	}
 
-	// Selected chip: coral outline on coral-soft, SemiBold coral text. Others: surface, default border.
 	private void SetChipLook(Border chip, Label label, bool active)
 	{
 		chip.BackgroundColor = Res(active ? "CoralSoft" : "BgSurface");
@@ -118,7 +101,6 @@ public partial class OrderHistoryPage : ContentPage
 		await Shell.Current.GoToAsync("receipt", false);
 	}
 
-	// Bottom navbar: Home / Settings tabs
 	private async void OnTabClicked(object sender, EventArgs e)
 	{
 		Button button = (Button)sender;
@@ -130,29 +112,19 @@ public partial class OrderHistoryPage : ContentPage
 		return (Color)Application.Current!.Resources[key];
 	}
 
-#if DEBUG
-	// Design comparison only (DebugScreens): "Cash" or "QRPh" selects that filter chip.
-	public async Task DebugShow(string state)
-	{
-		if (state == "Cash" || state == "QRPh")
-			await SelectChip(state);
-		// Without a real tap Windows hands keyboard focus to the search box; keep the capture clean
-		searchEntry.Unfocus();
-	}
-#endif
 }
 
-// What one order card shows (built from an Orders row in MakeCard)
 public class OrderCard
 {
 	public int Id { get; set; }
-	public string Title { get; set; } = "";          // "Order #FNK-0042"
-	public string OrderType { get; set; } = "";      // "Dine-In" / "Takeout"
-	public string PaymentMethod { get; set; } = "";  // "QRPh" / "Cash"
+	public string Title { get; set; } = "";
+	public string OrderType { get; set; } = "";
+	public string PaymentMethod { get; set; } = "";
 	public string BadgeIcon { get; set; } = "";
 	public Color BadgeColor { get; set; } = Colors.Transparent;
 	public Color BadgeBackground { get; set; } = Colors.Transparent;
-	public string Meta { get; set; } = "";           // "Dec 11, 2026 • 2:35 PM  •  2 items"
-	public string Summary { get; set; } = "";        // "1× Hot Pot · 1× Milk Tea"
-	public string TotalText { get; set; } = "";      // "₱590.00"
+	public string Meta { get; set; } = "";
+	public string Summary { get; set; } = "";
+	public string TotalText { get; set; } = "";
 }
+

@@ -8,7 +8,6 @@
 
     <ContentPage.Resources>
 
-        <!-- One small square of the QR graphic (7.5 x 7.5, radius 2) -->
         <Style x:Key="QrDot" TargetType="BoxView">
             <Setter Property="WidthRequest" Value="7.5" />
             <Setter Property="HeightRequest" Value="7.5" />
@@ -16,7 +15,6 @@
             <Setter Property="Color" Value="{StaticResource InkPrimary}" />
         </Style>
 
-        <!-- Invisible button laid over a card/row so the whole area is tappable -->
         <Style x:Key="TapArea" TargetType="Button">
             <Setter Property="BackgroundColor" Value="Transparent" />
             <Setter Property="BorderWidth" Value="0" />
@@ -25,14 +23,11 @@
         </Style>
     </ContentPage.Resources>
 
-    <!-- Layer 1: the page. Layer 2: backdrop. Layer 3: the two popups. -->
     <Grid>
 
-        <!-- ===== Page (frame 411 x 823, padding 24/20, gap 12) ===== -->
         <Grid Padding="20,24,20,24" RowSpacing="12"
               RowDefinitions="34,42,*,Auto,48">
 
-            <!-- Top Header (34 high): back button / title / order number pill -->
             <Grid Grid.Row="0" HeightRequest="34">
                 <ImageButton Clicked="OnBackClicked"
                              Source="ic_chevronleft_ink.png"
@@ -50,7 +45,6 @@
                 </Border>
             </Grid>
 
-            <!-- Order Type Toggle (Dine-In / Takeout): padding 4, gap 4, tabs 180.5 / 178.5 -->
             <Border Grid.Row="1" BackgroundColor="{StaticResource BgSubtle}" StrokeThickness="0"
                     StrokeShape="RoundRectangle 12" Padding="4">
                 <Grid ColumnDefinitions="180.5,*" ColumnSpacing="4">
@@ -72,11 +66,9 @@
                 </Grid>
             </Border>
 
-            <!-- Scrolling middle: order items, payment method, cash card (gap 12) -->
             <ScrollView Grid.Row="2">
                 <VerticalStackLayout Spacing="12">
 
-                    <!-- Order Items Card (padding 14 inside the 1px stroke, gap 10) -->
                     <Border BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}"
                             StrokeThickness="1" StrokeShape="RoundRectangle 18" Padding="14"
                             Shadow="{StaticResource Elevation}">
@@ -88,10 +80,10 @@
                                 <CollectionView.ItemTemplate>
                                     <DataTemplate>
                                         <VerticalStackLayout Spacing="0">
-                                            <!-- Divider between items (hidden above the first one): 10 + 1 + 10 -->
+
                                             <BoxView HeightRequest="1" Color="{StaticResource BorderHairline}"
                                                      Margin="0,10,0,10" IsVisible="{Binding ShowDivider}" />
-                                            <!-- Item row: thumb 38, gap 10, info, gap 10, price & remove -->
+
                                             <Grid HeightRequest="38" ColumnDefinitions="38,*,Auto" ColumnSpacing="10">
                                                 <Border Grid.Column="0" WidthRequest="38" HeightRequest="38"
                                                         BackgroundColor="{StaticResource BgCanvas}" StrokeThickness="0"
@@ -119,12 +111,10 @@
                         </VerticalStackLayout>
                     </Border>
 
-                    <!-- Payment Method Section (gap 8) -->
                     <VerticalStackLayout Spacing="8">
                         <Label Text="Payment Method" Style="{StaticResource ButtonText}" FontSize="12" HeightRequest="18"
                                TextColor="{StaticResource InkSecondary}" />
 
-                        <!-- Option QRPh (padding 10/12 inside the stroke, gap 12) -->
                         <Grid>
                             <Border x:Name="QrphOption" StrokeShape="RoundRectangle 14" Padding="12,10"
                                     BackgroundColor="{StaticResource CoralSoft}" Stroke="{StaticResource Coral}" StrokeThickness="1.5">
@@ -138,7 +128,7 @@
                                         <Label Grid.Row="0" Text="QRPh" Style="{StaticResource Title}" FontSize="13" />
                                         <Label Grid.Row="1" Text="GCash, Maya, or Bank QR" Style="{StaticResource Caption}" FontSize="11" />
                                     </Grid>
-                                    <!-- Radio: selected / unselected -->
+
                                     <Border Grid.Column="2" x:Name="QrphRadioOn" WidthRequest="20" HeightRequest="20"
                                             BackgroundColor="{StaticResource Coral}" StrokeThickness="0"
                                             StrokeShape="RoundRectangle 10" VerticalOptions="Center">
@@ -153,7 +143,6 @@
                             <Button Style="{StaticResource TapArea}" Clicked="OnQrphOptionClicked" />
                         </Grid>
 
-                        <!-- Option Cash -->
                         <Grid>
                             <Border x:Name="CashOption" StrokeShape="RoundRectangle 14" Padding="12,10"
                                     BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}" StrokeThickness="1">
@@ -182,7 +171,6 @@
                         </Grid>
                     </VerticalStackLayout>
 
-                    <!-- Cash Tendered Card (Cash only): padding 12/14 inside the stroke, gap 9 -->
                     <Border x:Name="CashCard" IsVisible="False"
                             BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}"
                             StrokeThickness="1" StrokeShape="RoundRectangle 16" Padding="14,12"
@@ -191,8 +179,7 @@
                             <Grid ColumnDefinitions="*,Auto" HeightRequest="32">
                                 <Label Text="Cash Received" Style="{StaticResource BodyMedium}" FontSize="12" HeightRequest="18"
                                        TextColor="{StaticResource InkSecondary}" VerticalOptions="Center" />
-                                <!-- Editable amount box (87 x 32, radius 10): the cashier can also type any amount.
-                                     Margin -2: the Windows Entry pads more on the left, this keeps the text centred. -->
+
                                 <Border Grid.Column="1" BackgroundColor="{StaticResource BgCanvas}" Stroke="{StaticResource BorderDefault}"
                                         StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="0"
                                         WidthRequest="87" HeightRequest="32">
@@ -203,7 +190,6 @@
                                 </Border>
                             </Grid>
 
-                            <!-- Quick amount chips (29 high, gap 8) -->
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" HeightRequest="29">
                                 <Border Grid.Column="0" x:Name="ExactChip" StrokeShape="RoundRectangle 999" StrokeThickness="1"
                                         BackgroundColor="{StaticResource BgCanvas}" Stroke="{StaticResource BorderDefault}">
@@ -244,7 +230,6 @@
                 </VerticalStackLayout>
             </ScrollView>
 
-            <!-- Order Summary Card (padding 12/14 inside the stroke, gap 8) -->
             <Border Grid.Row="3" BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}"
                     StrokeThickness="1" StrokeShape="RoundRectangle 16" Padding="14,12"
                     Shadow="{StaticResource Elevation}">
@@ -266,7 +251,6 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- CTA (QRPh: Generate QR / Cash: Confirm Cash Payment): 48 high pill, icon 18, gap 8 -->
             <Grid Grid.Row="4">
                 <Border BackgroundColor="{StaticResource Coral}" StrokeThickness="0" StrokeShape="RoundRectangle 999" />
                 <HorizontalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
@@ -278,19 +262,15 @@
             </Grid>
         </Grid>
 
-
-        <!-- ===== Backdrop #000 @ 25%. A button with no handler, so taps outside the popup do nothing. ===== -->
         <Button x:Name="Backdrop" IsVisible="False" Text="" BorderWidth="0" CornerRadius="0"
                 BackgroundColor="{StaticResource Backdrop}" />
 
-        <!-- ===== QRPh Payment popup (356 wide, padding 20 inside the stroke, gap 16, radius 24) ===== -->
         <Border x:Name="QrPopup" IsVisible="False" WidthRequest="356"
                 HorizontalOptions="Center" VerticalOptions="Center"
                 BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}" StrokeThickness="1"
                 StrokeShape="RoundRectangle 24" Padding="20" Shadow="{StaticResource Elevation}">
             <VerticalStackLayout Spacing="16">
 
-                <!-- Header (32 high): (empty back slot) / QRPh logo 74 x 23 / close X 32 -->
                 <Grid HeightRequest="32">
                     <Image Source="brand_qrph.png" WidthRequest="74" HeightRequest="23"
                            Aspect="AspectFit" HorizontalOptions="Center" VerticalOptions="Center" />
@@ -300,7 +280,6 @@
                                  HorizontalOptions="End" VerticalOptions="Center" />
                 </Grid>
 
-                <!-- Amount Due Banner (padding 14/16 inside the stroke, gap 2) -->
                 <Border BackgroundColor="{StaticResource CoralSoft}" Stroke="{StaticResource CoralBorder}" StrokeThickness="1"
                         StrokeShape="RoundRectangle 16" Padding="16,14">
                     <VerticalStackLayout Spacing="2">
@@ -317,7 +296,6 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- QR Code Frame (223 x 223). The squares are copied from the design's QR Matrix (x,y as Margin). -->
                 <Border WidthRequest="223" HeightRequest="223" HorizontalOptions="Center"
                         BackgroundColor="{StaticResource BgCanvas}" Stroke="{StaticResource BorderDefault}" StrokeThickness="1.5"
                         StrokeShape="RoundRectangle 18">
@@ -441,7 +419,7 @@
                                 <BoxView Margin="144,180,0,0" Style="{StaticResource QrDot}" />
                                 <BoxView Margin="153,180,0,0" Style="{StaticResource QrDot}" />
                                 <BoxView Margin="162,180,0,0" Style="{StaticResource QrDot}" />
-                        <!-- QRPh badge in the middle of the code -->
+
                         <Border Margin="65,80,0,0" WidthRequest="58" HeightRequest="28"
                                 BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderHairline}"
                                 StrokeThickness="1" StrokeShape="RoundRectangle 8">
@@ -450,12 +428,10 @@
                     </Grid>
                 </Border>
 
-                <!-- Hint: 11/16, two lines, 276 wide -->
                 <Label Text="Scan with GCash, Maya, or any QRPh-enabled banking app to pay."
                        Style="{StaticResource Caption}" FontSize="11" LineHeight="1.45" HeightRequest="32"
                        TextColor="{StaticResource InkMuted}" HorizontalTextAlignment="Center" Margin="19,0" />
 
-                <!-- Reference Number Input (314 x 40, radius 12, padding 0/14). The Windows Entry already has 11 of left padding, so 3 here. -->
                 <Border HeightRequest="40" BackgroundColor="{StaticResource BgCanvas}" Stroke="{StaticResource BorderDefault}"
                         StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="3,0,14,0">
                     <Entry x:Name="RefEntry" Placeholder="Ref # (optional, e.g. 884210)" FontSize="12" MaxLength="24"
@@ -463,7 +439,6 @@
                            Keyboard="Numeric" VerticalOptions="Center" />
                 </Border>
 
-                <!-- CTA Confirm Payment Received (48 high, icon 18, gap 8) -->
                 <Grid HeightRequest="48">
                     <Border BackgroundColor="{StaticResource Coral}" StrokeThickness="0" StrokeShape="RoundRectangle 999" />
                     <HorizontalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
@@ -476,12 +451,9 @@
             </VerticalStackLayout>
         </Border>
 
-        <!-- ===== Payment Successful screen (full screen 411 x 823, padding 32/20/28/20) =====
-             Brand header, top spacer, hero, 28 gap, summary card, bottom spacer, actions. The two spacers share the free space. -->
         <Grid x:Name="SuccessScreen" IsVisible="False" BackgroundColor="{StaticResource BgCanvas}"
               Padding="20,32,20,28" RowDefinitions="26,*,273,28,Auto,*,110">
 
-            <!-- Brand Header: "Funka" Bold 17 + 中国菜 13, gap 6 -->
             <HorizontalStackLayout Grid.Row="0" Spacing="6" HorizontalOptions="Center">
                 <Label Text="Funka" Style="{StaticResource Price}" FontSize="17" HeightRequest="26"
                        TextColor="{StaticResource Coral}" VerticalOptions="Center" />
@@ -489,10 +461,8 @@
                        TextColor="{StaticResource Coral}" VerticalOptions="Center" />
             </HorizontalStackLayout>
 
-            <!-- Hero Confirmation (gap 18): emblem, copy, amount paid -->
             <VerticalStackLayout Grid.Row="2" Spacing="18">
 
-                <!-- Success Emblem 132 x 100: halo 96 at (18,2), low-poly accents placed by x/y -->
                 <Grid WidthRequest="132" HeightRequest="100" HorizontalOptions="Center">
                     <Label Text="◢" FontSize="14" TextColor="{StaticResource Success}" Rotation="-15"
                            WidthRequest="14" HeightRequest="14" Padding="0" LineHeight="1"
@@ -514,7 +484,6 @@
                     </Border>
                 </Grid>
 
-                <!-- Confirmation Copy (gap 6) -->
                 <VerticalStackLayout Spacing="6">
                     <Label Text="Payment Successful" Style="{StaticResource Display}" FontSize="22" HeightRequest="33"
                            HorizontalOptions="Center" />
@@ -522,7 +491,6 @@
                            Style="{StaticResource Caption}" HeightRequest="18" HorizontalOptions="Center" />
                 </VerticalStackLayout>
 
-                <!-- Hero Amount Paid (padding 6 top / 4 bottom, gap 2) -->
                 <VerticalStackLayout Spacing="2" Padding="0,6,0,4">
                     <Label Text="Amount Paid" Style="{StaticResource Badge}" HeightRequest="17"
                            TextColor="{StaticResource InkMuted}" HorizontalOptions="Center" />
@@ -531,12 +499,11 @@
                 </VerticalStackLayout>
             </VerticalStackLayout>
 
-            <!-- Transaction Summary Card (padding 18 inside the stroke, gap 12, radius 18) -->
             <Border Grid.Row="4" BackgroundColor="{StaticResource BgSurface}" Stroke="{StaticResource BorderDefault}"
                     StrokeThickness="1" StrokeShape="RoundRectangle 18" Padding="18"
                     Shadow="{StaticResource Elevation}">
                 <VerticalStackLayout Spacing="12">
-                    <!-- Status row (23 high) with the Paid badge -->
+
                     <Grid ColumnDefinitions="*,Auto" HeightRequest="23">
                         <Label Text="Status" Style="{StaticResource Caption}" HeightRequest="18" VerticalOptions="Center" />
                         <Border Grid.Column="1" BackgroundColor="{StaticResource SuccessSoft}" StrokeThickness="0"
@@ -576,7 +543,6 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Bottom Actions (gap 12): View E-Receipt 50, New Order 48 -->
             <VerticalStackLayout Grid.Row="6" Spacing="12">
                 <Grid HeightRequest="50">
                     <Border BackgroundColor="{StaticResource Coral}" StrokeThickness="0" StrokeShape="RoundRectangle 999" />
@@ -596,3 +562,4 @@
 
     </Grid>
 </ContentPage>
+

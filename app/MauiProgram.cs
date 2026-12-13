@@ -1,4 +1,4 @@
-﻿using Funka.Services;
+using Funka.Services;
 using Microsoft.Extensions.Logging;
 
 namespace Funka;
@@ -12,8 +12,6 @@ public static class MauiProgram
 			.UseMauiApp<App>()
 			.ConfigureFonts(fonts =>
 			{
-				// Poppins is the only typeface in the design (400/500/600/700).
-				// Drop the TTFs into Resources/Fonts; until then the platform default font is used.
 				fonts.AddFont("Poppins-Regular.ttf", "PoppinsRegular");
 				fonts.AddFont("Poppins-Medium.ttf", "PoppinsMedium");
 				fonts.AddFont("Poppins-SemiBold.ttf", "PoppinsSemiBold");
@@ -27,3 +25,4 @@ public static class MauiProgram
 		return builder.Build();
 	}
 }
+

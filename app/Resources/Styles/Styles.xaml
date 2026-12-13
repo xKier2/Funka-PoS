@@ -1,14 +1,12 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <?xaml-comp compile="true" ?>
-<!-- Funka typography (Figma "02 / Typography"): Poppins only. Font aliases are registered in MauiProgram. -->
+
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- Shadows (Figma effect styles) -->
-    <!-- Elevation: drop shadow 0,3 blur 12 #1F1F1F @ 6% (cards, category circles, inputs) -->
     <Shadow x:Key="Elevation" Brush="#1F1F1F" Offset="0,3" Radius="12" Opacity="0.06" />
-    <!-- Glass: blur 16 + drop shadow 0,4 blur 16 #1F1F1F @ 5% (floating panels) -->
+
     <Shadow x:Key="Glass" Brush="#1F1F1F" Offset="0,4" Radius="16" Opacity="0.05" />
 
     <Style TargetType="Label">
@@ -17,43 +15,42 @@
         <Setter Property="TextColor" Value="{StaticResource InkPrimary}" />
     </Style>
 
-    <!-- Text styles: size / line-height / weight -->
-    <Style x:Key="Display" TargetType="Label">       <!-- 28/36 Bold -->
+    <Style x:Key="Display" TargetType="Label">
         <Setter Property="FontFamily" Value="PoppinsBold" /><Setter Property="FontSize" Value="28" />
-        <Setter Property="CharacterSpacing" Value="-0.23" /> <!-- Figma -0.4px; MAUI unit is 1/16 em: px*16/28 -->
+        <Setter Property="CharacterSpacing" Value="-0.23" />
     </Style>
-    <Style x:Key="Heading1" TargetType="Label">      <!-- 22/30 SemiBold -->
+    <Style x:Key="Heading1" TargetType="Label">
         <Setter Property="FontFamily" Value="PoppinsSemiBold" /><Setter Property="FontSize" Value="22" />
-        <Setter Property="CharacterSpacing" Value="-0.15" /> <!-- -0.2px *16/22 -->
+        <Setter Property="CharacterSpacing" Value="-0.15" />
     </Style>
-    <Style x:Key="Heading2" TargetType="Label">      <!-- 18/26 SemiBold -->
+    <Style x:Key="Heading2" TargetType="Label">
         <Setter Property="FontFamily" Value="PoppinsSemiBold" /><Setter Property="FontSize" Value="18" />
-        <Setter Property="CharacterSpacing" Value="-0.09" /> <!-- -0.1px *16/18 -->
+        <Setter Property="CharacterSpacing" Value="-0.09" />
     </Style>
-    <Style x:Key="Title" TargetType="Label">         <!-- 16/24 SemiBold -->
+    <Style x:Key="Title" TargetType="Label">
         <Setter Property="FontFamily" Value="PoppinsSemiBold" /><Setter Property="FontSize" Value="16" />
     </Style>
-    <Style x:Key="Price" TargetType="Label">         <!-- 16/22 Bold -->
+    <Style x:Key="Price" TargetType="Label">
         <Setter Property="FontFamily" Value="PoppinsBold" /><Setter Property="FontSize" Value="16" />
     </Style>
-    <Style x:Key="Body" TargetType="Label">          <!-- 14/21 Regular -->
+    <Style x:Key="Body" TargetType="Label">
         <Setter Property="FontFamily" Value="PoppinsRegular" /><Setter Property="FontSize" Value="14" />
     </Style>
-    <Style x:Key="BodyMedium" TargetType="Label">    <!-- 14/21 Medium -->
+    <Style x:Key="BodyMedium" TargetType="Label">
         <Setter Property="FontFamily" Value="PoppinsMedium" /><Setter Property="FontSize" Value="14" />
     </Style>
-    <Style x:Key="ButtonText" TargetType="Label">    <!-- 14/20 SemiBold -->
+    <Style x:Key="ButtonText" TargetType="Label">
         <Setter Property="FontFamily" Value="PoppinsSemiBold" /><Setter Property="FontSize" Value="14" />
-        <Setter Property="CharacterSpacing" Value="0.11" /> <!-- 0.1px *16/14 -->
+        <Setter Property="CharacterSpacing" Value="0.11" />
     </Style>
-    <Style x:Key="Caption" TargetType="Label">       <!-- 12/18 Regular -->
+    <Style x:Key="Caption" TargetType="Label">
         <Setter Property="FontFamily" Value="PoppinsRegular" /><Setter Property="FontSize" Value="12" />
-        <Setter Property="CharacterSpacing" Value="0.13" /> <!-- 0.1px *16/12 -->
+        <Setter Property="CharacterSpacing" Value="0.13" />
         <Setter Property="TextColor" Value="{StaticResource InkSecondary}" />
     </Style>
-    <Style x:Key="Badge" TargetType="Label">         <!-- 11/16 Medium -->
+    <Style x:Key="Badge" TargetType="Label">
         <Setter Property="FontFamily" Value="PoppinsMedium" /><Setter Property="FontSize" Value="11" />
-        <Setter Property="CharacterSpacing" Value="0.29" /> <!-- 0.2px *16/11 -->
+        <Setter Property="CharacterSpacing" Value="0.29" />
     </Style>
 
     <Style TargetType="Page" ApplyToDerivedTypes="True">
@@ -75,3 +72,4 @@
         <Setter Property="BackgroundColor" Value="Transparent" />
     </Style>
 </ResourceDictionary>
+
