@@ -16,7 +16,6 @@ public partial class LoginPage : ContentPage
 		InitializeComponent();
 	}
 
-	// Each time Login is shown: clear the password and fade the card in.
 	private async void OnNavigatedTo(object sender, NavigatedToEventArgs e)
 	{
 		PasswordEntry.Text = "";
@@ -24,7 +23,6 @@ public partial class LoginPage : ContentPage
 		await LoginCard.FadeToAsync(1, Motion.Dissolve);
 	}
 
-	// Allow digits 0-9 only in Employee ID (blocks letters & special characters as typed/pasted).
 	private void OnIdTextChanged(object? sender, TextChangedEventArgs e)
 	{
 		if (string.IsNullOrEmpty(e.NewTextValue))
@@ -39,7 +37,6 @@ public partial class LoginPage : ContentPage
 		}
 	}
 
-	// Allow digits 0-9 only in Password (blocks letters & special characters as typed/pasted).
 	private void OnPasswordTextChanged(object? sender, TextChangedEventArgs e)
 	{
 		if (string.IsNullOrEmpty(e.NewTextValue))
@@ -54,19 +51,16 @@ public partial class LoginPage : ContentPage
 		}
 	}
 
-	// Enter in the ID field moves to the password field.
 	private void OnIdCompleted(object sender, EventArgs e)
 	{
 		PasswordEntry.Focus();
 	}
 
-	// Enter in the password field signs in.
 	private void OnPasswordCompleted(object sender, EventArgs e)
 	{
 		OnLoginClicked(sender, e);
 	}
 
-	// Eye: show or hide the password.
 	private void OnEyeClicked(object sender, EventArgs e)
 	{
 		PasswordEntry.IsPassword = !PasswordEntry.IsPassword;
@@ -79,7 +73,7 @@ public partial class LoginPage : ContentPage
 	private async void OnLoginClicked(object sender, EventArgs e)
 	{
 		if (!LoginButton.IsEnabled)
-			return; // already signing in
+			return;
 
 		if (lockedUntilUtc.HasValue)
 		{
@@ -122,7 +116,6 @@ public partial class LoginPage : ContentPage
 			return;
 		}
 
-		// Hashing the password takes a moment: block a second tap meanwhile.
 		LoginButton.IsEnabled = false;
 		LoginLabel.Text = "Signing in…";
 		try
@@ -132,7 +125,7 @@ public partial class LoginPage : ContentPage
 			{
 				failedAttempts = 0;
 				lockedUntilUtc = null;
-				// Admins open the admin panel; cashiers open the menu
+
 				string start = App.Order.CurrentEmployee?.Role == "Admin" ? "//admin-products" : "//home";
 				await Shell.Current.GoToAsync(start, false);
 			}

@@ -7,13 +7,11 @@ namespace Funka.Pages;
 
 public partial class AdminCashiersPage : ContentPage
 {
-	// Distance the toggle knob travels: track 40 - padding 3 x 2 - knob 16
+
 	const double KnobTravel = 18;
 
-	// One card: 128 high + the 12 gap each item carries as bottom padding
 	const double CardRowHeight = 140;
 
-	// The account whose password the popup resets; null while the popup adds a cashier
 	Employees? resetTarget;
 
 	public AdminCashiersPage()
@@ -28,11 +26,10 @@ public partial class AdminCashiersPage : ContentPage
 			await Shell.Current.GoToAsync("//login", false);
 			return;
 		}
-		// Accounts may have changed (sign-ins) since the page was last shown
+
 		await ShowStaff();
 	}
 
-	// Reads the cashier accounts from SQLite and fills the stat cards and the list
 	private async Task ShowStaff()
 	{
 		List<Employees> all = await App.Db.GetStaff("");
@@ -55,7 +52,6 @@ public partial class AdminCashiersPage : ContentPage
 		emptyLabel.IsVisible = cards.Count == 0;
 	}
 
-	// Turns one Employees row into what one card shows. Disabled accounts are greyed out.
 	private StaffCard MakeCard(Employees employee)
 	{
 		bool on = employee.IsActive;
@@ -77,14 +73,11 @@ public partial class AdminCashiersPage : ContentPage
 		return card;
 	}
 
-	// First letters of the first two name words, skipping middle initials like "C."
-	// ("Kier Gabriel Tongol" = KG, "Loraynejazs C. Gutierrez" = LG, as in the design)
 	private string Initials(string fullName)
 	{
 		return InputGuard.SafeInitials(fullName);
 	}
 
-	// "Today, 8:00 AM", "Dec 10, 6:15 PM" or "Never"
 	private string SignInText(string lastSignInAt)
 	{
 		if (string.IsNullOrWhiteSpace(lastSignInAt))
@@ -103,7 +96,6 @@ public partial class AdminCashiersPage : ContentPage
 		await ShowStaff();
 	}
 
-	// Active / Disabled toggle: saves at once. A disabled account can't sign in.
 	private async void OnToggleClicked(object sender, EventArgs e)
 	{
 		StaffCard card = (StaffCard)((Button)sender).CommandParameter;
@@ -119,7 +111,6 @@ public partial class AdminCashiersPage : ContentPage
 		await ShowStaff();
 	}
 
-	// Remove cashier button: confirms, then deletes the account from SQLite.
 	private async void OnRemoveClicked(object? sender, EventArgs e)
 	{
 		if (sender is not Button btn || btn.CommandParameter is not StaffCard card)
@@ -146,14 +137,11 @@ public partial class AdminCashiersPage : ContentPage
 		await ShowStaff();
 	}
 
-	// ---------- Add Cashier / Reset Password popup ----------
-
 	private async void OnAddStaffClicked(object sender, EventArgs e)
 	{
 		await OpenPopup(null, true);
 	}
 
-	// Reset Password (no Figma frame): the same popup with only the password field
 	private async void OnResetClicked(object sender, EventArgs e)
 	{
 		StaffCard card = (StaffCard)((Button)sender).CommandParameter;
@@ -187,14 +175,12 @@ public partial class AdminCashiersPage : ContentPage
 		nameEntry.Text = "";
 		passwordEntry.Text = "";
 
-		// DISSOLVE 200ms ease-in-out (backdrop and card together)
 		popupLayer.Opacity = animate ? 0 : 1;
 		popupLayer.IsVisible = true;
 		if (animate)
 			await popupLayer.FadeTo(1, Motion.Dissolve, Motion.InOut);
 	}
 
-	// Close button, Cancel and a tap on the backdrop (prototype: CLOSE, instant)
 	private void OnClosePopupClicked(object sender, EventArgs e)
 	{
 		ClosePopup();
@@ -209,7 +195,6 @@ public partial class AdminCashiersPage : ContentPage
 		resetTarget = null;
 	}
 
-	// Allow digits 0-9 only in Employee ID (blocks letters & special characters as typed/pasted).
 	private void OnIdTextChanged(object? sender, TextChangedEventArgs e)
 	{
 		if (string.IsNullOrEmpty(e.NewTextValue))
@@ -224,7 +209,6 @@ public partial class AdminCashiersPage : ContentPage
 		}
 	}
 
-	// Allow digits 0-9 only in Password (blocks letters & special characters as typed/pasted).
 	private void OnPasswordTextChanged(object? sender, TextChangedEventArgs e)
 	{
 		if (string.IsNullOrEmpty(e.NewTextValue))
@@ -239,7 +223,6 @@ public partial class AdminCashiersPage : ContentPage
 		}
 	}
 
-	// Enter moves to the next field; Enter in the password field saves
 	private void OnIdCompleted(object sender, EventArgs e)
 	{
 		nameEntry.Focus();
@@ -255,11 +238,10 @@ public partial class AdminCashiersPage : ContentPage
 		OnSaveClicked(sender, e);
 	}
 
-	// Create Account / Save Password. On failure the reason is shown and the typed values stay (not the password).
 	private async void OnSaveClicked(object sender, EventArgs e)
 	{
 		if (!saveButton.IsEnabled)
-			return; // already saving (hashing the password takes a moment)
+			return;
 
 		saveButton.IsEnabled = false;
 		try
@@ -292,8 +274,6 @@ public partial class AdminCashiersPage : ContentPage
 		}
 	}
 
-	// ---------- Bottom navbar ----------
-
 	private async void OnTabClicked(object sender, EventArgs e)
 	{
 		Button button = (Button)sender;
@@ -305,7 +285,6 @@ public partial class AdminCashiersPage : ContentPage
 		return (Color)Application.Current!.Resources[key];
 	}
 
-	// ===== Sign Out (top bar button): the cashier side's "Sign Out - Popup" =====
 	private async void OnSignOutClicked(object sender, EventArgs e)
 	{
 		await ShowSignOut(true);
@@ -319,13 +298,11 @@ public partial class AdminCashiersPage : ContentPage
 			await signOutLayer.FadeTo(1, Motion.Dissolve, Motion.InOut);
 	}
 
-	// Cancel and a tap on the backdrop (prototype: CLOSE, instant)
 	private void OnCloseSignOutClicked(object sender, EventArgs e)
 	{
 		signOutLayer.IsVisible = false;
 	}
 
-	// Forget the signed-in staff and the unsaved cart, then back to the login screen
 	private async void OnConfirmSignOutClicked(object sender, EventArgs e)
 	{
 		signOutLayer.IsVisible = false;
@@ -342,35 +319,34 @@ public partial class AdminCashiersPage : ContentPage
 	}
 
 #if DEBUG
-	// Design comparison only (DebugScreens): "add" opens the Add Cashier popup without the fade.
+
 	public async Task DebugShow(string state)
 	{
 		if (state == "add")
 			await OpenPopup(null, false);
-		// "signout": the Sign Out popup, already faded in
+
 		if (state == "signout")
 			await ShowSignOut(false);
-		// Without a real tap Windows hands keyboard focus to the search box; keep the capture clean
+
 		searchEntry.Unfocus();
 		signOutCancelButton.Unfocus();
 	}
 #endif
 }
 
-// What one staff card shows (built from an Employees row in MakeCard)
 public class StaffCard
 {
 	public Employees Employee { get; set; } = new Employees();
 	public string Name { get; set; } = "";
-	public string Code { get; set; } = "";            // "EMP-0104"
-	public string Initials { get; set; } = "";        // "KG"
-	public string LastSignIn { get; set; } = "";      // "Last sign-in: Today, 8:00 AM"
+	public string Code { get; set; } = "";
+	public string Initials { get; set; } = "";
+	public string LastSignIn { get; set; } = "";
 	public Color AvatarColor { get; set; } = Colors.Transparent;
 	public Color InitialsColor { get; set; } = Colors.Transparent;
 	public Color NameColor { get; set; } = Colors.Transparent;
 	public Color TrackColor { get; set; } = Colors.Transparent;
 	public double KnobX { get; set; }
-	public string BadgeText { get; set; } = "";       // "Active" / "Disabled"
+	public string BadgeText { get; set; } = "";
 	public Color BadgeColor { get; set; } = Colors.Transparent;
 	public Color BadgeBackground { get; set; } = Colors.Transparent;
 }

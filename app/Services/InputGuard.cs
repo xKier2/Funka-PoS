@@ -4,10 +4,6 @@ using System.Text.RegularExpressions;
 
 namespace Funka.Services;
 
-/// <summary>
-/// Centralized input validation, Unicode/injection sanitization, invariant money/date parsing,
-/// and session/role authorization checks used across UI pages and database operations.
-/// </summary>
 public static class InputGuard
 {
     public const int MaxEmployeeIdLength = 12;
@@ -27,10 +23,8 @@ public static class InputGuard
     public const decimal MaxUnitPrice = 99_999.99m;
     public const decimal MaxCashTendered = 999_999.99m;
 
-    /// <summary>True when a staff member is currently signed in and active.</summary>
     public static bool IsAuthenticated => App.Order.CurrentEmployee != null && App.Order.CurrentEmployee.IsActive;
 
-    /// <summary>True when the signed-in staff member has the Admin role.</summary>
     public static bool IsAdmin => IsAuthenticated && App.Order.CurrentEmployee!.Role == "Admin";
 
     public static void EnsureAuthenticated()
@@ -45,11 +39,6 @@ public static class InputGuard
             throw new UnauthorizedAccessException("Administrator access is required for this action.");
     }
 
-    /// <summary>
-    /// Strips control characters, newlines, zero-width &amp; bidirectional override characters,
-    /// HTML/script angle brackets (&lt;, &gt;), collapses repeated whitespace, neutralizes leading
-    /// spreadsheet formula triggers (=, +, -, @), and caps length safely on Rune boundaries.
-    /// </summary>
     public static string SanitizeText(string? input, int maxLength, bool stripFormulaPrefix = true)
     {
         if (string.IsNullOrWhiteSpace(input))
@@ -62,7 +51,6 @@ public static class InputGuard
         {
             int val = rune.Value;
 
-            // Drop ASCII/Unicode control chars, nulls, newlines, and bidi/zero-width spoofing chars
             if (Rune.IsControl(rune)
                 || (val >= 0x200B && val <= 0x200F)
                 || (val >= 0x202A && val <= 0x202E)
@@ -72,7 +60,6 @@ public static class InputGuard
                 continue;
             }
 
-            // Strip HTML / script / XAML markup delimiters
             if (val == '<' || val == '>')
                 continue;
 
@@ -101,10 +88,6 @@ public static class InputGuard
         return TruncateRunes(cleaned, maxLength);
     }
 
-    /// <summary>
-    /// Validates and sanitizes a staff member's full name (letters, spaces, periods, hyphens, apostrophes).
-    /// Returns "" if invalid or empty after cleaning.
-    /// </summary>
     public static string SanitizePersonName(string? input)
     {
         string cleaned = SanitizeText(input, MaxPersonNameLength, stripFormulaPrefix: true);
@@ -134,10 +117,6 @@ public static class InputGuard
         return hasLetter ? cleaned : "";
     }
 
-    /// <summary>
-    /// Sanitizes an optional QRPh reference number (ASCII alphanumeric and hyphens only, max 24 chars).
-    /// Returns null if the user entered disallowed characters so the caller can reject invalid input.
-    /// </summary>
     public static string? ValidateReference(string? input)
     {
         string trimmed = (input ?? "").Trim();
@@ -150,10 +129,6 @@ public static class InputGuard
         return trimmed.ToUpperInvariant();
     }
 
-    /// <summary>
-    /// Extracts up to 2 uppercase initials safely using Unicode Runes (never splits UTF-16 surrogate pairs
-    /// and skips punctuation-only tokens or single-letter middle initials like "C.").
-    /// </summary>
     public static string SafeInitials(string? fullName)
     {
         if (string.IsNullOrWhiteSpace(fullName))
@@ -168,12 +143,10 @@ public static class InputGuard
             if (trimmed.Length == 0)
                 continue;
 
-            // Skip middle initial like "C." once we already have the first initial
             int runeCount = trimmed.EnumerateRunes().Count();
             if (runeCount <= 1 && word.EndsWith('.') && initials.Count > 0)
                 continue;
 
-            // Find the first letter rune in the word
             foreach (Rune rune in trimmed.EnumerateRunes())
             {
                 if (Rune.IsLetter(rune) || Rune.IsNumber(rune))
@@ -190,10 +163,6 @@ public static class InputGuard
         return initials.Count > 0 ? string.Concat(initials) : "?";
     }
 
-    /// <summary>
-    /// Parses a PHP currency input using InvariantCulture (accepting optional ₱, spaces, and thousands commas,
-    /// while rejecting negative signs, scientific notation, NaN, or amounts outside [min, max]).
-    /// </summary>
     public static bool TryParseMoney(string? text, decimal min, decimal max, out decimal amount)
     {
         amount = 0m;
@@ -202,12 +171,9 @@ public static class InputGuard
 
         string clean = text.Replace("₱", "").Replace("+", "").Trim();
 
-        // Reject negative numbers explicitly
         if (clean.StartsWith('-'))
             return false;
 
-        // If commas are present: if there is no '.' and the comma is followed by 1-2 digits at the end (e.g. "180,50"),
-        // treat that single comma as a decimal point; otherwise strip thousands-separator commas.
         int lastComma = clean.LastIndexOf(',');
         int lastDot = clean.LastIndexOf('.');
         if (lastComma >= 0 && lastDot < 0 && clean.IndexOf(',') == lastComma && (clean.Length - lastComma - 1) is 1 or 2)
@@ -226,7 +192,6 @@ public static class InputGuard
         return true;
     }
 
-    /// <summary>Resilient ISO-8601 DateTime parser that never throws on malformed or empty database strings.</summary>
     public static DateTime ParseIsoOrFallback(string? value, DateTime? fallback = null)
     {
         if (!string.IsNullOrWhiteSpace(value))

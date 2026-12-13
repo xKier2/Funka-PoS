@@ -5,7 +5,6 @@ using Funka.Services;
 
 namespace Funka.Pages;
 
-/// <summary>One row of the order items list (texts already formatted for the labels).</summary>
 public class ConfirmLine
 {
 	public ActiveCartItems Line { get; set; } = null!;
@@ -13,22 +12,21 @@ public class ConfirmLine
 	public string Image { get; set; } = "";
 	public string Descriptor { get; set; } = "";
 	public string TotalText { get; set; } = "";
-	public bool ShowDivider { get; set; }   // false for the first row
+	public bool ShowDivider { get; set; }
 }
 
 public partial class ConfirmOrderPage : ContentPage
 {
-	// Cash card values
+
 	decimal cashReceived = 0;
-	decimal roundAmount = 0;  // middle chip, e.g. ₱600
-	decimal bigAmount = 0;    // right chip, e.g. ₱1,000
+	decimal roundAmount = 0;
+	decimal bigAmount = 0;
 
 	public ConfirmOrderPage()
 	{
 		InitializeComponent();
 	}
 
-	// Reads a color token from Colors.xaml
 	private Color Token(string key)
 	{
 		return (Color)Application.Current!.Resources[key];
@@ -46,9 +44,8 @@ public partial class ConfirmOrderPage : ContentPage
 			await Shell.Current.GoToAsync("//login", false);
 			return;
 		}
-		await App.Order.Refresh(); // cart from SQLite
+		await App.Order.Refresh();
 
-		// Popups are closed whenever the page is shown
 		Backdrop.IsVisible = false;
 		QrPopup.IsVisible = false;
 		SuccessScreen.IsVisible = false;
@@ -59,8 +56,6 @@ public partial class ConfirmOrderPage : ContentPage
 		RefreshLines();
 		RefreshPayment();
 	}
-
-	// ---------- Order lines & totals ----------
 
 	private void RefreshLines()
 	{
@@ -79,7 +74,7 @@ public partial class ConfirmOrderPage : ContentPage
 		}
 
 		LinesView.ItemsSource = rows;
-		// The page scrolls, not the list: first row 38, every next row 10 + 1 + 10 + 38
+
 		LinesView.HeightRequest = rows.Count == 0 ? 0 : 38 + (rows.Count - 1) * 59;
 
 		ItemsTitleLabel.Text = $"Order Items ({App.Order.ItemCount})";
@@ -93,7 +88,6 @@ public partial class ConfirmOrderPage : ContentPage
 		var row = (ConfirmLine)((ImageButton)sender).CommandParameter;
 		await App.Order.Remove(row.Line);
 
-		// Nothing left to pay for: back to Home
 		if (App.Order.Cart.Count == 0)
 		{
 			await Shell.Current.GoToAsync("..", false);
@@ -108,8 +102,6 @@ public partial class ConfirmOrderPage : ContentPage
 	{
 		await Shell.Current.GoToAsync("..", false);
 	}
-
-	// ---------- Dine-In / Takeout ----------
 
 	private void OnDineInClicked(object sender, EventArgs e)
 	{
@@ -148,8 +140,6 @@ public partial class ConfirmOrderPage : ContentPage
 		}
 	}
 
-	// ---------- Payment method (QRPh / Cash) ----------
-
 	private void OnQrphOptionClicked(object sender, EventArgs e)
 	{
 		App.Order.Payment = PaymentMethod.QRPh;
@@ -170,7 +160,6 @@ public partial class ConfirmOrderPage : ContentPage
 		SetOption(CashOption, CashBadge, CashRadioOn, CashRadioOff, !qr);
 		CashIcon.Source = qr ? "ic_banknote_ink2.png" : "ic_banknote_coral.png";
 
-		// Cash shows the Cash Received card and a different CTA
 		CashCard.IsVisible = !qr;
 		if (qr)
 		{
@@ -205,13 +194,10 @@ public partial class ConfirmOrderPage : ContentPage
 		radioOff.IsVisible = !selected;
 	}
 
-	// ---------- Cash Received card ----------
-
 	private void SetupCashChips()
 	{
 		decimal total = Math.Clamp(App.Order.Total, 0m, InputGuard.MaxCashTendered);
 
-		// Next ₱100 above the total, then the next ₱500 above that (590 -> 600 -> 1,000), guarded against overflow
 		roundAmount = Math.Min(InputGuard.MaxCashTendered, Math.Ceiling(total / 100m) * 100m);
 		if (roundAmount == total && roundAmount + 100m <= InputGuard.MaxCashTendered)
 			roundAmount += 100m;
@@ -222,7 +208,6 @@ public partial class ConfirmOrderPage : ContentPage
 		RoundLabel.Text = "₱" + roundAmount.ToString("#,0", CultureInfo.InvariantCulture);
 		BigLabel.Text = "₱" + bigAmount.ToString("#,0", CultureInfo.InvariantCulture);
 
-		// The design starts on the biggest chip
 		CashEntry.Text = Money(bigAmount);
 		RefreshCash();
 	}
@@ -255,7 +240,6 @@ public partial class ConfirmOrderPage : ContentPage
 		decimal change = cashReceived - App.Order.Total;
 		ChangeLabel.Text = Money(change < 0 ? 0 : change);
 
-		// Highlight the chip that matches the amount
 		SetChip(ExactChip, ExactLabel, cashReceived == App.Order.Total);
 		SetChip(RoundChip, RoundLabel, cashReceived == roundAmount);
 		SetChip(BigChip, BigLabel, cashReceived == bigAmount);
@@ -279,13 +263,11 @@ public partial class ConfirmOrderPage : ContentPage
 		}
 	}
 
-	// ---------- CTA ----------
-
 	private async void OnCtaClicked(object sender, EventArgs e)
 	{
 		if (App.Order.Payment == PaymentMethod.QRPh)
 		{
-			// QRPh needs the internet; suggest Cash when offline
+
 			if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
 			{
 				await DisplayAlertAsync("No Internet", "QRPh needs an internet connection. Please use Cash instead.", "OK");
@@ -312,8 +294,6 @@ public partial class ConfirmOrderPage : ContentPage
 		}
 	}
 
-	// ---------- QRPh popup ----------
-
 	private async Task OpenQrPopup()
 	{
 		QrAmountLabel.Text = Money(App.Order.Total);
@@ -328,7 +308,7 @@ public partial class ConfirmOrderPage : ContentPage
 		popup.Opacity = 0;
 		Backdrop.IsVisible = true;
 		popup.IsVisible = true;
-		// DISSOLVE 200ms ease-in-out
+
 		await Task.WhenAll(Backdrop.FadeTo(1, Motion.Dissolve, Motion.InOut),
 		                   popup.FadeTo(1, Motion.Dissolve, Motion.InOut));
 	}
@@ -351,18 +331,15 @@ public partial class ConfirmOrderPage : ContentPage
 		await PayAndShowSuccess(validRef);
 	}
 
-	// ---------- Paying ----------
-
 	private async Task PayAndShowSuccess(string reference)
 	{
-		// Use the validated QR reference, or generate a cryptographically random 6-digit reference
+
 		if (reference == "")
 			reference = RandomNumberGenerator.GetInt32(100000, 1000000).ToString(CultureInfo.InvariantCulture);
 
 		App.Order.Reference = reference;
 		App.Order.AmountTendered = App.Order.Payment == PaymentMethod.Cash ? cashReceived : 0;
 
-		// Saves the order, its items and the counter, and empties the cart, in one transaction
 		Orders? order = await App.Order.Checkout();
 		if (order == null)
 		{
@@ -370,7 +347,6 @@ public partial class ConfirmOrderPage : ContentPage
 			return;
 		}
 
-		// Settings "Auto-Open E-Receipt": skip the confirmation screen
 		if (App.Order.AutoOpenReceipt)
 		{
 			QrPopup.IsVisible = false;
@@ -379,7 +355,6 @@ public partial class ConfirmOrderPage : ContentPage
 			return;
 		}
 
-		// Fill the Payment Successful screen from the saved order
 		SuccessMessageLabel.Text = $"Order {order.OrderNumber} has been saved to Order History.";
 		PaidTotalLabel.Text = Money(order.TotalAmount);
 		PaidMethodLabel.Text = order.PaymentMethod;
@@ -389,15 +364,12 @@ public partial class ConfirmOrderPage : ContentPage
 		DateTime paidAt = InputGuard.ParseIsoOrFallback(order.CreatedAt);
 		PaidDateLabel.Text = paidAt.ToString("MMM d, yyyy • h:mm tt", CultureInfo.InvariantCulture);
 
-		// The full-screen success page dissolves in over the page (and the QR popup, if open)
 		SuccessScreen.Opacity = 0;
 		SuccessScreen.IsVisible = true;
 		await SuccessScreen.FadeTo(1, Motion.Dissolve, Motion.InOut);
 		QrPopup.IsVisible = false;
 		Backdrop.IsVisible = false;
 	}
-
-	// ---------- Success popup ----------
 
 	private async void OnViewReceiptClicked(object sender, EventArgs e)
 	{
@@ -411,7 +383,7 @@ public partial class ConfirmOrderPage : ContentPage
 	}
 
 #if DEBUG
-	// Design comparison only (DebugScreens): put the page in the given state.
+
 	public async Task DebugShow(string state)
 	{
 		if (state == "cash")
@@ -428,7 +400,7 @@ public partial class ConfirmOrderPage : ContentPage
 		if (state == "qr")
 			await OpenQrPopup();
 		else if (state == "success")
-			await PayAndShowSuccess(""); // the real checkout: the order is saved
+			await PayAndShowSuccess("");
 	}
 #endif
 }

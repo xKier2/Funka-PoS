@@ -5,17 +5,15 @@ namespace Funka.Pages;
 
 public partial class HomePage : ContentPage
 {
-	// Home filter state
+
 	Category currentCategory = Category.All;
 
-	// Dish sheet state
 	Dish? currentDish;
-	int[] selected = new int[0];   // chosen choice index per option group
+	int[] selected = new int[0];
 	int quantity = 1;
 	const int MinQuantity = 1;
 	const int MaxQuantity = 5;
 
-	// Controls of the option rows, one entry per option group (built in ShowDish)
 	List<VerticalStackLayout> drawers = new List<VerticalStackLayout>();
 	List<Label> summaryLabels = new List<Label>();
 	List<Image> chevrons = new List<Image>();
@@ -33,14 +31,11 @@ public partial class HomePage : ContentPage
 			await Shell.Current.GoToAsync("//login", false);
 			return;
 		}
-		// Load the cart, next order number and menu from SQLite
-		// (the cart may have changed on the Confirm page)
+
 		await App.Order.Refresh();
 		await ShowProducts();
 		RefreshActiveOrderBar();
 	}
-
-	// ===================== Home: categories, search, grid =====================
 
 	private async Task ShowProducts()
 	{
@@ -83,7 +78,7 @@ public partial class HomePage : ContentPage
 			bubble.BackgroundColor = Res("CoralSoft");
 			bubble.Stroke = Res("Coral");
 			bubble.StrokeThickness = 1.5;
-			bubble.Shadow = null!; // selected bubble has no shadow
+			bubble.Shadow = null!;
 			label.FontFamily = "PoppinsSemiBold";
 			label.TextColor = Res("Coral");
 		}
@@ -103,10 +98,8 @@ public partial class HomePage : ContentPage
 		int count = App.Order.ItemCount;
 		activeOrderBar.IsVisible = count > 0;
 
-		// Leave room so the last cards can scroll above the floating bar (bar 60 + gap 16).
-		// The list keeps its -6 sides (see the spacing note in the XAML).
 		productList.Margin = count > 0 ? new Thickness(-6, 0, -6, 76) : new Thickness(-6, 0, -6, 0);
-		// Figma "Home - Active Order" uses 12 bottom padding instead of 14
+
 		mainContent.Padding = count > 0 ? new Thickness(20, 22, 20, 12) : new Thickness(20, 22, 20, 14);
 
 		orderCountLabel.Text = count == 1 ? "1 item added" : $"{count} items added";
@@ -115,7 +108,6 @@ public partial class HomePage : ContentPage
 		orderTotalDecLabel.Text = (total - Math.Floor(total)).ToString(".00");
 	}
 
-	// Bottom navbar: Order History / Settings tabs
 	private async void OnTabClicked(object sender, EventArgs e)
 	{
 		Button button = (Button)sender;
@@ -127,14 +119,11 @@ public partial class HomePage : ContentPage
 		await Shell.Current.GoToAsync("confirm", false);
 	}
 
-	// ===================== Dish sheet =====================
-
 	private async void OnDishClicked(object sender, EventArgs e)
 	{
 		Dish dish = (Dish)((Button)sender).CommandParameter;
 		ShowDish(dish);
 
-		// Slide the sheet up from below while the backdrop fades in
 		dishSheet.TranslationY = 740;
 		sheetBackdrop.Opacity = 0;
 		sheetLayer.IsVisible = true;
@@ -151,9 +140,6 @@ public partial class HomePage : ContentPage
 		sheetLayer.IsVisible = false;
 	}
 
-	// Keeps the dark arch and its doodle pattern proportional to the sheet width.
-	// Figma (411 wide): a 580 circle (= width x 580/411) whose bottom touches the hero's 264 line,
-	// with the pattern covering the visible bottom 298 of it.
 	const double HeroHeight = 264;
 	const double PatternHeight = 298;
 
@@ -183,10 +169,9 @@ public partial class HomePage : ContentPage
 		sheetSubtitleLabel.Text = dish.HeroSubtitle;
 		sheetImage.Source = dish.Image;
 		sheetPriceLabel.Text = dish.Price.ToString("0");
-		// Figma: the Hot Pot sheet has 8 above the title, the other dishes 6
+
 		sheetTitleStack.Padding = new Thickness(0, dish.Name == "Hot Pot" ? 8 : 6, 0, 0);
 
-		// Allergen tags (amber), or one green tag when there are none
 		allergenStrip.Children.Clear();
 		if (dish.Allergens.Count == 0)
 		{
@@ -198,7 +183,6 @@ public partial class HomePage : ContentPage
 				allergenStrip.Children.Add(MakeTag(allergen, "WarningSoft", "Warning"));
 		}
 
-		// Option rows: start with each group's default choice, all rows closed
 		selected = new int[dish.Options.Count];
 		optionRows.Children.Clear();
 		drawers.Clear();
@@ -228,7 +212,7 @@ public partial class HomePage : ContentPage
 			Content = new Label
 			{
 				Text = text,
-				HeightRequest = 16, // Medium 12/16
+				HeightRequest = 16,
 				VerticalTextAlignment = TextAlignment.Center,
 				FontFamily = "PoppinsMedium",
 				FontSize = 12,
@@ -237,10 +221,9 @@ public partial class HomePage : ContentPage
 		};
 	}
 
-	/// <summary>One accordion row: header (icon, title, summary, chevron) + hidden chip drawer.</summary>
 	private VerticalStackLayout MakeOptionRow(OptionGroup group, int g)
 	{
-		// --- Header (58 high, padding 18,2) ---
+
 		Image icon = new Image
 		{
 			Source = $"ic_{group.Icon.ToLower()}_{(group.IconCoral ? "coral" : "ink2")}.png",
@@ -253,7 +236,7 @@ public partial class HomePage : ContentPage
 			Text = group.Title,
 			FontFamily = "PoppinsMedium",
 			FontSize = 15,
-			HeightRequest = 22, // Medium 15/22
+			HeightRequest = 22,
 			VerticalTextAlignment = TextAlignment.Center,
 			VerticalOptions = LayoutOptions.Center
 		};
@@ -264,7 +247,7 @@ public partial class HomePage : ContentPage
 		Label summary = new Label
 		{
 			FontSize = 13,
-			HeightRequest = 20, // 13/20
+			HeightRequest = 20,
 			VerticalTextAlignment = TextAlignment.Center,
 			VerticalOptions = LayoutOptions.Center
 		};
@@ -298,7 +281,6 @@ public partial class HomePage : ContentPage
 		header.Children.Add(right);
 		header.Children.Add(headerButton);
 
-		// --- Drawer: chips wrapped into lines that fit 364 wide ---
 		VerticalStackLayout drawer = new VerticalStackLayout
 		{
 			Spacing = 8,
@@ -324,7 +306,6 @@ public partial class HomePage : ContentPage
 			chip.Clicked += OnChipClicked;
 			chips.Add(chip);
 
-			// Rough chip width: ~7 per character + padding; start a new line when full
 			double chipWidth = group.Choices[c].Label.Length * 7 + 28;
 			if (lineWidth > 0 && lineWidth + 8 + chipWidth > 364)
 			{
@@ -348,13 +329,11 @@ public partial class HomePage : ContentPage
 		return row;
 	}
 
-	/// <summary>Updates the summary text/color and chip colors of one option row.</summary>
 	private void UpdateRow(int g)
 	{
 		OptionGroup group = currentDish!.Options[g];
 		int index = selected[g];
 
-		// Summary is coral when the group's accent rule says so
 		bool accent = group.Accent == AccentMode.Always
 			|| (group.Accent == AccentMode.WhenNotDefaultFirst && index != 0);
 		summaryLabels[g].Text = group.Choices[index].RowText;
@@ -413,7 +392,6 @@ public partial class HomePage : ContentPage
 		UpdateRow(g);
 		UpdateTotal();
 
-		// Selecting a chip collapses its row
 		await Task.WhenAll(
 			chevrons[g].RotateTo(0, Motion.ChipSelect, Motion.InOut),
 			drawers[g].FadeTo(0, Motion.ChipSelect, Motion.InOut));
@@ -447,7 +425,7 @@ public partial class HomePage : ContentPage
 	private void UpdateQuantity()
 	{
 		quantityLabel.Text = quantity.ToString();
-		// At the limits the button turns grey (disabled look from the DS "Quantity" sheet)
+
 		minusButton.BackgroundColor = quantity <= MinQuantity ? Res("InkSecondary") : Res("Coral");
 		plusButton.BackgroundColor = quantity >= MaxQuantity ? Res("InkSecondary") : Res("Coral");
 		UpdateTotal();
@@ -470,7 +448,7 @@ public partial class HomePage : ContentPage
 		if (currentDish == null)
 			return;
 
-		await App.Order.Add(currentDish, selected, quantity); // saved to ActiveCartItems
+		await App.Order.Add(currentDish, selected, quantity);
 
 		await Task.WhenAll(
 			dishSheet.TranslateTo(0, 740, Motion.AddToOrder, Motion.AddToOrderEasing),
@@ -480,14 +458,11 @@ public partial class HomePage : ContentPage
 		RefreshActiveOrderBar();
 	}
 
-	// ===================== Staff Drawer =====================
-
-	// Figma's chip order; any other allergen follows alphabetically
 	static readonly string[] AllergenOrder = { "Soy", "Gluten", "Sesame", "Peanut", "Peanuts", "Chili Oil", "Dairy", "Egg" };
 
 	private async void OnMenuClicked(object sender, EventArgs e)
 	{
-		// Figma: MOVE_IN from the left, 250ms EASE_OUT, no backdrop
+
 		await LoadDrawer();
 		drawerLayer.TranslationX = -411;
 		drawerLayer.IsVisible = true;
@@ -496,11 +471,10 @@ public partial class HomePage : ContentPage
 
 	private void OnCloseDrawerClicked(object sender, EventArgs e)
 	{
-		// Figma: close is instant
+
 		drawerLayer.IsVisible = false;
 	}
 
-	/// <summary>Reloads the sold-out products and the allergen list from SQLite.</summary>
 	private async Task LoadDrawer()
 	{
 		try
@@ -508,13 +482,12 @@ public partial class HomePage : ContentPage
 			List<Data.MenuItems> products = await App.Db.GetAdminProducts();
 			List<Data.Categories> categories = await App.Db.GetCategories();
 
-			// --- Sold Out ---
 			List<Data.MenuItems> soldOut = products.Where(p => !p.IsAvailable).ToList();
 			soldOutCountLabel.Text = soldOut.Count == 1 ? "1 item" : $"{soldOut.Count} items";
 			soldOutRows.Children.Clear();
 			if (soldOut.Count == 0)
 			{
-				// Not in Figma: shown when every dish is available
+
 				soldOutRows.Children.Add(new Label
 				{
 					Text = "All dishes available",
@@ -530,7 +503,6 @@ public partial class HomePage : ContentPage
 				soldOutRows.Children.Add(MakeSoldOutRow(item, category != null ? category.Name : ""));
 			}
 
-			// --- Common Allergens: union over the menu, Figma order first ---
 			List<string> allergens = new List<string>();
 			foreach (Data.MenuItems item in products)
 				foreach (string allergen in Data.FunkaDatabase.GetAllergens(item))
@@ -539,7 +511,6 @@ public partial class HomePage : ContentPage
 			List<string> ordered = AllergenOrder.Where(a => allergens.Contains(a)).ToList();
 			ordered.AddRange(allergens.Where(a => !AllergenOrder.Contains(a)).OrderBy(a => a));
 
-			// Wrap the chips into lines that fit 363 wide (rough width: ~6 per character + 24 padding)
 			allergenLines.Children.Clear();
 			HorizontalStackLayout line = new HorizontalStackLayout { Spacing = 8 };
 			double lineWidth = 0;
@@ -564,7 +535,6 @@ public partial class HomePage : ContentPage
 		}
 	}
 
-	/// <summary>Sold-out row: image 40 (55%), name 14 + category 12 (gap 2), "Unavailable" at the right; gap 12.</summary>
 	private Grid MakeSoldOutRow(Data.MenuItems item, string categoryName)
 	{
 		Grid row = new Grid { HeightRequest = 41, ColumnSpacing = 12 };
@@ -616,7 +586,6 @@ public partial class HomePage : ContentPage
 		return row;
 	}
 
-	/// <summary>Allergen chip: BgSubtle pill, padding 5,12, Regular 12/18 secondary text.</summary>
 	private Border MakeAllergenChip(string text)
 	{
 		return new Border
@@ -636,8 +605,6 @@ public partial class HomePage : ContentPage
 		};
 	}
 
-	// ----- Sign Out popup (Figma: DISSOLVE 200ms, backdrop 25%, tap outside closes) -----
-
 	private async void OnSignOutClicked(object sender, EventArgs e)
 	{
 		signOutLayer.Opacity = 0;
@@ -654,7 +621,7 @@ public partial class HomePage : ContentPage
 	{
 		try
 		{
-			// Close both layers first so Home is clean for the next cashier
+
 			signOutLayer.IsVisible = false;
 			drawerLayer.IsVisible = false;
 			await App.Order.SignOut();
@@ -667,7 +634,6 @@ public partial class HomePage : ContentPage
 		}
 	}
 
-	// Looks up a color token from Colors.xaml (or this page's resources)
 	private Color Res(string key)
 	{
 		if (Resources.TryGetValue(key, out object value))
@@ -676,12 +642,12 @@ public partial class HomePage : ContentPage
 	}
 
 #if DEBUG
-	// Design comparison only (DebugScreens): put the page in the given state.
+
 	public async Task DebugShow(string state)
 	{
 		if (state.StartsWith("sheet:"))
 		{
-			// Open the dish sheet without the slide-in animation (final state)
+
 			string dishName = state.Substring("sheet:".Length);
 			List<Dish> menu = await App.Db.GetMenu("", "");
 			ShowDish(menu.First(d => d.Name == dishName));
@@ -691,7 +657,7 @@ public partial class HomePage : ContentPage
 		}
 		else if (state == "drawer" || state == "signout")
 		{
-			// Staff Drawer open (and the Sign Out popup), without animations
+
 			await ShowProducts();
 			await LoadDrawer();
 			drawerLayer.TranslationX = 0;
@@ -711,7 +677,6 @@ public partial class HomePage : ContentPage
 			await ShowProducts();
 		}
 
-		// "active": DebugScreens filled the cart before calling this
 		RefreshActiveOrderBar();
 	}
 #endif
