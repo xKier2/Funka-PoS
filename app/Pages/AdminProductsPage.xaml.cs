@@ -5,12 +5,11 @@ namespace Funka.Pages;
 
 public partial class AdminProductsPage : ContentPage
 {
-	// Selected category chip: 0 = All, otherwise Categories.Id
+
 	int currentCategoryId = 0;
 
-	// Card height 134 + gap 12
 	const double CardStep = 146;
-	// Distance the toggle knob travels: track 40 - padding 3 x 2 - knob 16
+
 	const double KnobTravel = 18;
 
 	public AdminProductsPage()
@@ -25,24 +24,21 @@ public partial class AdminProductsPage : ContentPage
 			await Shell.Current.GoToAsync("//login", false);
 			return;
 		}
-		// Products may have been added, edited or deleted in the editor
+
 		await ShowProducts();
 	}
 
-	// Reads the products, categories and option group counts from SQLite and fills the stats, chips and cards
 	private async Task ShowProducts()
 	{
 		List<MenuItems> products = await App.Db.GetAdminProducts();
 		List<Categories> categories = await App.Db.GetCategories();
 		Dictionary<int, int> groupCounts = await App.Db.GetGroupCounts();
 
-		// Stats
 		int available = products.Count(p => p.IsAvailable);
 		totalLabel.Text = products.Count.ToString();
 		availableLabel.Text = available.ToString();
 		soldOutLabel.Text = (products.Count - available).ToString();
 
-		// Chips: All + one per category, with the number of products in it
 		List<CategoryChip> chips = new List<CategoryChip>();
 		chips.Add(MakeChip(0, $"All ({products.Count})"));
 		foreach (Categories category in categories)
@@ -52,7 +48,6 @@ public partial class AdminProductsPage : ContentPage
 		}
 		chipList.ItemsSource = chips;
 
-		// Cards: selected category, then the search text (dish name or category name)
 		string search = (searchEntry.Text ?? "").Trim();
 		List<ProductCard> cards = new List<ProductCard>();
 		foreach (MenuItems product in products)
@@ -70,14 +65,13 @@ public partial class AdminProductsPage : ContentPage
 		}
 
 		productList.ItemsSource = cards;
-		// The list sits inside the page ScrollView, so it needs its full height
+
 		productList.HeightRequest = cards.Count * CardStep;
 		dishCountLabel.Text = cards.Count == 1 ? "1 dish" : $"{cards.Count} dishes";
 		emptyLabel.Text = search != "" ? "No dishes match your search" : "No dishes in this category";
 		emptyLabel.IsVisible = cards.Count == 0;
 	}
 
-	// Selected chip: coral fill, no stroke (29 high), SemiBold light text. Others: surface, 1px border (31 high).
 	private CategoryChip MakeChip(int categoryId, string text)
 	{
 		bool active = categoryId == currentCategoryId;
@@ -93,7 +87,6 @@ public partial class AdminProductsPage : ContentPage
 		return chip;
 	}
 
-	// Turns one MenuItems row into what its card shows. Sold out: faded image, muted name and price.
 	private ProductCard MakeCard(MenuItems product, string categoryName, int groups)
 	{
 		bool on = product.IsAvailable;
@@ -126,8 +119,6 @@ public partial class AdminProductsPage : ContentPage
 		await ShowProducts();
 	}
 
-	// Availability toggle: slide the knob, save right away, then redraw the stats and cards.
-	// Sold-out products are hidden from the cashier's Home menu.
 	private async void OnToggleClicked(object sender, EventArgs e)
 	{
 		Button button = (Button)sender;
@@ -135,7 +126,7 @@ public partial class AdminProductsPage : ContentPage
 		bool on = !card.IsAvailable;
 		try
 		{
-			// The tap button shares its Grid with the track; the knob is the track's content
+
 			Border track = (Border)((Grid)button.Parent).Children[0];
 			BoxView knob = (BoxView)track.Content;
 			track.BackgroundColor = Res(on ? "Success" : "BorderStrong");
@@ -164,7 +155,6 @@ public partial class AdminProductsPage : ContentPage
 		await Shell.Current.GoToAsync("product-editor", false);
 	}
 
-	// Bottom navbar: Revenue / Cashiers tabs
 	private async void OnTabClicked(object sender, EventArgs e)
 	{
 		Button button = (Button)sender;
@@ -176,7 +166,6 @@ public partial class AdminProductsPage : ContentPage
 		return (Color)Application.Current!.Resources[key];
 	}
 
-	// ===== Sign Out (top bar button): the cashier side's "Sign Out - Popup" =====
 	private async void OnSignOutClicked(object sender, EventArgs e)
 	{
 		await ShowSignOut(true);
@@ -190,13 +179,11 @@ public partial class AdminProductsPage : ContentPage
 			await signOutLayer.FadeTo(1, Motion.Dissolve, Motion.InOut);
 	}
 
-	// Cancel and a tap on the backdrop (prototype: CLOSE, instant)
 	private void OnCloseSignOutClicked(object sender, EventArgs e)
 	{
 		signOutLayer.IsVisible = false;
 	}
 
-	// Forget the signed-in staff and the unsaved cart, then back to the login screen
 	private async void OnConfirmSignOutClicked(object sender, EventArgs e)
 	{
 		signOutLayer.IsVisible = false;
@@ -213,7 +200,7 @@ public partial class AdminProductsPage : ContentPage
 	}
 
 #if DEBUG
-	// Design comparison only (DebugScreens): a category name ("Mains", "Dumplings", ...) selects that chip.
+
 	public async Task DebugShow(string state)
 	{
 		List<Categories> categories = await App.Db.GetCategories();
@@ -223,21 +210,20 @@ public partial class AdminProductsPage : ContentPage
 			currentCategoryId = category.Id;
 			await ShowProducts();
 		}
-		// "signout": the Sign Out popup, already faded in
+
 		if (state == "signout")
 			await ShowSignOut(false);
-		// Without a real tap Windows hands keyboard focus to the search box; keep the capture clean
+
 		searchEntry.Unfocus();
 		signOutCancelButton.Unfocus();
 	}
 #endif
 }
 
-// One category chip (All or a category) in the chip row
 public class CategoryChip
 {
-	public int CategoryId { get; set; }                 // 0 = All
-	public string Text { get; set; } = "";              // "Mains (3)"
+	public int CategoryId { get; set; }
+	public string Text { get; set; } = "";
 	public double Height { get; set; }
 	public double StrokeWidth { get; set; }
 	public Brush Stroke { get; set; } = Brush.Transparent;
@@ -246,17 +232,16 @@ public class CategoryChip
 	public string Font { get; set; } = "";
 }
 
-// What one product card shows (built from a MenuItems row in MakeCard)
 public class ProductCard
 {
 	public int Id { get; set; }
 	public bool IsAvailable { get; set; }
 	public string Name { get; set; } = "";
-	public string Image { get; set; } = "";             // "food_hot_pot.png"
+	public string Image { get; set; } = "";
 	public double ImageOpacity { get; set; }
 	public Color NameColor { get; set; } = Colors.Transparent;
-	public string Meta { get; set; } = "";              // "Mains  •  3 option groups"
-	public string PriceText { get; set; } = "";         // "₱380.00"
+	public string Meta { get; set; } = "";
+	public string PriceText { get; set; } = "";
 	public Color TrackColor { get; set; } = Colors.Transparent;
 	public double KnobX { get; set; }
 	public string BadgeText { get; set; } = "";

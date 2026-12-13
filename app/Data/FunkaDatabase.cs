@@ -6,8 +6,6 @@ using Funka.Services;
 
 namespace Funka.Data;
 
-/// <summary>The app's SQLite database (funka_pos.db3). One instance lives at App.Db.
-/// Same pattern as the lab's StudentRepository: Init() on first use, StatusMessage on errors.</summary>
 public partial class FunkaDatabase
 {
     string _dbPath;
@@ -30,7 +28,7 @@ public partial class FunkaDatabase
             SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.SharedCache);
 
         await conn.ExecuteAsync("PRAGMA foreign_keys = ON;");
-        await conn.ExecuteScalarAsync<string>("PRAGMA journal_mode = WAL;"); // returns the new mode
+        await conn.ExecuteScalarAsync<string>("PRAGMA journal_mode = WAL;");
 
         await conn.CreateTableAsync<PosSettings>();
         await conn.CreateTableAsync<Categories>();
@@ -42,7 +40,6 @@ public partial class FunkaDatabase
         await conn.CreateTableAsync<OrderItems>();
         await conn.CreateTableAsync<Employees>();
 
-        // First run only: fill the menu and settings.
         if (await conn.Table<Categories>().CountAsync() == 0)
             await Seed();
         if (await conn.Table<Employees>().CountAsync() == 0)
@@ -67,12 +64,9 @@ public partial class FunkaDatabase
         };
     }
 
-    // ---------- Staff sign-in ----------
-
-    // Starter account for a fresh install (numeric-only 0-9 to match LoginPage validation).
     public const string SeedEmployeeCode = "0104";
     public const string SeedEmployeePassword = "010400";
-    // Default admin account (requested by the owner). Signing in with it opens the admin panel.
+
     public const string SeedAdminCode = "123";
     public const string SeedAdminPassword = "123";
 
@@ -81,7 +75,6 @@ public partial class FunkaDatabase
         await conn!.InsertAsync(NewEmployee(SeedEmployeeCode, "Store Cashier", "Cashier", SeedEmployeePassword));
     }
 
-    // Upgrades the old unreachable non-numeric starter account ("EMP-0104") on existing dev DBs so it can sign in.
     private async Task MigrateLegacyStarterCashier()
     {
         var legacy = await conn!.Table<Employees>()
@@ -106,7 +99,6 @@ public partial class FunkaDatabase
         return Convert.ToBase64String(hash);
     }
 
-    /// <summary>Checks an employee ID and password. Returns the employee, or null if they don't match.</summary>
     public async Task<Employees?> SignIn(string employeeCode, string password)
     {
         try
@@ -129,7 +121,7 @@ public partial class FunkaDatabase
             if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(expected, actual))
                 return null;
 
-            employee.LastSignInAt = DateTime.Now.ToString("o"); // Cashiers screen "Last sign-in"
+            employee.LastSignInAt = DateTime.Now.ToString("o");
             await conn.UpdateAsync(employee);
             return employee;
         }
@@ -140,8 +132,6 @@ public partial class FunkaDatabase
         }
         return null;
     }
-
-    // ---------- First-run seeder ----------
 
     private async Task Seed()
     {
@@ -164,7 +154,6 @@ public partial class FunkaDatabase
                 UpdatedAt = DateTime.Now.ToString("o"),
             });
 
-            // The 4 categories ("All" is not a row; it means no filter).
             var categoryIds = new Dictionary<Category, int>();
             var categories = new List<(Category Cat, string Icon)>
             {
@@ -188,7 +177,6 @@ public partial class FunkaDatabase
                 categoryIds[c.Cat] = row.Id;
             }
 
-            // The 8 dishes with their option groups and choices, from MenuData.
             int itemSort = 0;
             foreach (var dish in MenuData.Items)
             {
@@ -243,8 +231,6 @@ public partial class FunkaDatabase
         });
     }
 
-    // ---------- Settings and categories ----------
-
     public async Task<PosSettings?> GetSettings()
     {
         try
@@ -259,7 +245,6 @@ public partial class FunkaDatabase
         return null;
     }
 
-    /// <summary>Saves the Settings screen's preferences (default order type, sound, auto-open receipt).</summary>
     public async Task SaveSettings(PosSettings settings)
     {
         try
@@ -271,7 +256,7 @@ public partial class FunkaDatabase
         catch (Exception ex)
         {
             StatusMessage = string.Format("Failed to save settings. {0}", ex.Message);
-            throw; // the Settings page catches this and tells the cashier
+            throw;
         }
     }
 
@@ -289,10 +274,6 @@ public partial class FunkaDatabase
         return new List<Categories>();
     }
 
-    // ---------- Menu (Home grid and dish sheet) ----------
-
-    /// <summary>Active dishes in a category ("" or null = all), whose name contains <paramref name="query"/>
-    /// (case-insensitive). Returned as Dish objects with their options, ready for the screens.</summary>
     public async Task<List<Dish>> GetMenu(string? categoryCode, string? query)
     {
         var result = new List<Dish>();
@@ -325,7 +306,7 @@ public partial class FunkaDatabase
                 {
                     var rows = choices.Where(c => c.OptionGroupId == g.Id && c.IsAvailable).ToList();
                     if (rows.Count == 0)
-                        continue; // Guard against empty option groups causing out-of-range indexing on HomePage
+                        continue;
 
                     var list = new List<OptionChoice>();
                     foreach (var c in rows)
@@ -366,8 +347,6 @@ public partial class FunkaDatabase
         return result;
     }
 
-    // ---------- Active cart ----------
-
     public async Task<List<ActiveCartItems>> GetCart()
     {
         try
@@ -382,7 +361,6 @@ public partial class FunkaDatabase
         return new List<ActiveCartItems>();
     }
 
-    /// <summary>Adds a dish with the chosen option indexes. The same dish with the same options adds to its quantity.</summary>
     public async Task AddToCart(Dish dish, int[] selected, int quantity)
     {
         try
@@ -400,7 +378,7 @@ public partial class FunkaDatabase
                     throw new ArgumentOutOfRangeException(nameof(selected), "Selected option choice is out of range.");
             }
 
-            var line = new CartLine(dish, selected, quantity); // computes prices and the summary text
+            var line = new CartLine(dish, selected, quantity);
             var choiceIds = dish.Options.Select((g, i) => g.Choices[selected[i]].Id).ToList();
             string json = JsonSerializer.Serialize(choiceIds);
 
@@ -466,7 +444,6 @@ public partial class FunkaDatabase
         }
     }
 
-    /// <summary>The order number the next checkout will get, e.g. "#FNK-0001" (nothing is saved).</summary>
     public async Task<string> PeekNextOrderNumber()
     {
         var settings = await GetSettings();
@@ -474,11 +451,6 @@ public partial class FunkaDatabase
         return $"#FNK-{next:D4}";
     }
 
-    // ---------- Checkout (one transaction) ----------
-
-    /// <summary>Turns the active cart into a paid order. Everything happens in one transaction: the counter,
-    /// the Orders row, the OrderItems rows and clearing the cart all succeed or all roll back.
-    /// Returns the new order, or null on failure (see StatusMessage).</summary>
     public async Task<Orders?> Checkout(string orderType, string paymentMethod, string paymentReference, decimal amountTendered)
     {
         try
@@ -515,7 +487,6 @@ public partial class FunkaDatabase
                     return;
                 }
 
-                // 1. Money. Prices already include VAT.
                 decimal subtotal = cart.Sum(c => c.LineTotal);
                 decimal total = subtotal;
                 if (total <= 0 || total > InputGuard.MaxCashTendered)
@@ -532,7 +503,7 @@ public partial class FunkaDatabase
                         validationError = "Cash received amount is invalid.";
                         return;
                     }
-                    // amountTendered == 0 is allowed only for automated exact-amount debug seeding; otherwise require >= total
+
                     tendered = amountTendered == 0 ? total : amountTendered;
                     if (tendered < total)
                     {
@@ -545,14 +516,12 @@ public partial class FunkaDatabase
                     tendered = total;
                 }
 
-                // 2. Next number from the settings row.
                 var settings = tran.Get<PosSettings>(1);
                 settings.OrderSequenceCounter++;
                 int seq = settings.OrderSequenceCounter;
                 var now = DateTime.Now;
                 decimal vat = Math.Round(total * settings.VatRate / (1 + settings.VatRate), 2);
 
-                // 3. Summary text: first 2 items, then "· +N more".
                 var firstTwo = cart.Take(2).Select(c => $"{c.Quantity}× {c.ItemNameSnapshot}");
                 string summary = string.Join(" · ", firstTwo);
                 if (cart.Count > 2)
@@ -578,7 +547,6 @@ public partial class FunkaDatabase
                     CreatedAt = now.ToString("o"),
                 };
 
-                // 4. Save the order, its lines, the counter, and empty the cart.
                 tran.Insert(order);
                 tran.InsertAll(cart.Select(c => new OrderItems
                 {
@@ -618,7 +586,7 @@ public partial class FunkaDatabase
     }
 
 #if DEBUG
-    /// <summary>DEBUG only (DebugScreens): empties the cart and orders and sets the order counter.</summary>
+
     public async Task DebugReset(int counter)
     {
         await Init();
@@ -628,7 +596,6 @@ public partial class FunkaDatabase
         await conn.ExecuteAsync("UPDATE PosSettings SET OrderSequenceCounter = ? WHERE Id = 1", counter);
     }
 
-    /// <summary>DEBUG only: moves an order to a set time (to match the Figma Order History list).</summary>
     public async Task DebugSetOrderTime(int orderId, DateTime when)
     {
         await Init();
@@ -636,8 +603,6 @@ public partial class FunkaDatabase
             when.ToString("o"), when.ToString("yyyy-MM-dd"), orderId);
     }
 #endif
-
-    // ---------- Orders (receipt, history, today's sales) ----------
 
     public async Task<Orders?> GetOrder(int orderId)
     {
@@ -667,8 +632,6 @@ public partial class FunkaDatabase
         return new List<OrderItems>();
     }
 
-    /// <summary>Today's orders (Order History), newest first. paymentMethod: "All", "QRPh" or "Cash".
-    /// search matches the order number or the receipt code.</summary>
     public async Task<List<Orders>> GetOrders(string paymentMethod, string? search)
     {
         try
@@ -695,8 +658,6 @@ public partial class FunkaDatabase
         return new List<Orders>();
     }
 
-    /// <summary>Paid orders and sales for today. paymentMethod "All", "QRPh" or "Cash"
-    /// (Order History chip counts, Settings "orders saved today" and the shift summary).</summary>
     public async Task<SalesSummary> GetTodaySales(string paymentMethod = "All")
     {
         var result = new SalesSummary();

@@ -8,7 +8,6 @@
 
     <ContentPage.Resources>
 
-        <!-- Invisible button laid over a control so the whole area is tappable -->
         <Style x:Key="TapArea" TargetType="Button">
             <Setter Property="BackgroundColor" Value="Transparent" />
             <Setter Property="BorderWidth" Value="0" />
@@ -16,7 +15,6 @@
             <Setter Property="Padding" Value="0" />
         </Style>
 
-        <!-- Settings card: radius 18, padding 14,16, 1px stroke, Elevation shadow -->
         <Style x:Key="SettingsCard" TargetType="Border">
             <Setter Property="Padding" Value="16,14" />
             <Setter Property="StrokeShape" Value="RoundRectangle 18" />
@@ -26,7 +24,6 @@
             <Setter Property="Shadow" Value="{StaticResource Elevation}" />
         </Style>
 
-        <!-- Row title 13/20 Medium and subtitle 11/17 Regular (gap 1) -->
         <Style x:Key="RowTitle" TargetType="Label">
             <Setter Property="FontFamily" Value="PoppinsMedium" />
             <Setter Property="FontSize" Value="13" />
@@ -41,7 +38,6 @@
             <Setter Property="TextColor" Value="{StaticResource InkMuted}" />
         </Style>
 
-        <!-- Section heading 12/18 SemiBold -->
         <Style x:Key="SectionTitle" TargetType="Label">
             <Setter Property="FontFamily" Value="PoppinsSemiBold" />
             <Setter Property="FontSize" Value="12" />
@@ -50,7 +46,6 @@
             <Setter Property="TextColor" Value="{StaticResource InkSecondary}" />
         </Style>
 
-        <!-- Pill text 11/17 -->
         <Style x:Key="PillText" TargetType="Label">
             <Setter Property="FontFamily" Value="PoppinsSemiBold" />
             <Setter Property="FontSize" Value="11" />
@@ -58,13 +53,11 @@
             <Setter Property="VerticalTextAlignment" Value="Center" />
         </Style>
 
-        <!-- List divider 1px -->
         <Style x:Key="Divider" TargetType="BoxView">
             <Setter Property="HeightRequest" Value="1" />
             <Setter Property="Color" Value="{StaticResource BorderHairline}" />
         </Style>
 
-        <!-- Toggle track 42 x 24 (padding 3) and knob 18 -->
         <Style x:Key="ToggleTrack" TargetType="Border">
             <Setter Property="WidthRequest" Value="42" />
             <Setter Property="HeightRequest" Value="24" />
@@ -83,14 +76,11 @@
         </Style>
     </ContentPage.Resources>
 
-    <!-- Figma "Settings": Main Content 746, hairline 1, Bottom Navbar 76 -->
     <Grid RowDefinitions="*,1,76">
 
-        <!-- ===== Main content (padding 24,20,16,20, gap 16) ===== -->
         <ScrollView Grid.Row="0">
             <VerticalStackLayout Padding="20,24,20,16" Spacing="16">
 
-                <!-- Top header: title 20/30 Bold, subtitle 12/18, gap 2 -->
                 <VerticalStackLayout Spacing="2">
                     <Label Text="Settings" FontFamily="PoppinsBold" FontSize="20"
                            HeightRequest="30" VerticalTextAlignment="Center" />
@@ -99,10 +89,9 @@
                            TextColor="{StaticResource InkSecondary}" />
                 </VerticalStackLayout>
 
-                <!-- Store & Shift card: gap 8 -->
                 <Border Style="{StaticResource SettingsCard}">
                     <VerticalStackLayout Spacing="8">
-                        <!-- Store top row (26): name + Cashier Mode pill -->
+
                         <Grid ColumnDefinitions="*,Auto" HeightRequest="26">
                             <HorizontalStackLayout Grid.Column="0" Spacing="6" VerticalOptions="Center">
                                 <Label x:Name="StoreNameLabel" Text="Funka" FontFamily="PoppinsBold" FontSize="17"
@@ -112,7 +101,7 @@
                                        HeightRequest="16" VerticalTextAlignment="Center" VerticalOptions="Center"
                                        TextColor="{StaticResource Coral}" />
                             </HorizontalStackLayout>
-                            <!-- Mode pill: padding 4,10,4,9, gap 5, dot 7 -->
+
                             <Border Grid.Column="1" HeightRequest="25" Padding="9,4,10,4"
                                     StrokeThickness="0" StrokeShape="RoundRectangle 12.5"
                                     BackgroundColor="{StaticResource SuccessSoft}" VerticalOptions="Center">
@@ -125,7 +114,7 @@
                             </Border>
                         </Grid>
                         <BoxView Style="{StaticResource Divider}" />
-                        <!-- Shift info row (18) -->
+
                         <Grid ColumnDefinitions="*,Auto" HeightRequest="18">
                             <Label x:Name="TerminalLabel" Grid.Column="0" Text="Terminal #01"
                                    FontFamily="PoppinsMedium" FontSize="12"
@@ -138,13 +127,11 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- ===== POS Preferences section (gap 8) ===== -->
                 <VerticalStackLayout Spacing="8">
                     <Label Text="POS Preferences" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource SettingsCard}">
                         <VerticalStackLayout Spacing="12">
 
-                            <!-- Default Order Type: segmented control 133 x 33 (padding 3, gap 2) -->
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" HeightRequest="38">
                                 <VerticalStackLayout Grid.Column="0" Spacing="1">
                                     <Label Text="Default Order Type" Style="{StaticResource RowTitle}" />
@@ -177,7 +164,6 @@
                             </Grid>
                             <BoxView Style="{StaticResource Divider}" />
 
-                            <!-- Order Sound toggle -->
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" HeightRequest="38">
                                 <VerticalStackLayout Grid.Column="0" Spacing="1">
                                     <Label Text="Order Sound" Style="{StaticResource RowTitle}" />
@@ -191,7 +177,6 @@
                             </Grid>
                             <BoxView Style="{StaticResource Divider}" />
 
-                            <!-- Auto-Open E-Receipt toggle -->
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" HeightRequest="38">
                                 <VerticalStackLayout Grid.Column="0" Spacing="1">
                                     <Label Text="Auto-Open E-Receipt" Style="{StaticResource RowTitle}" />
@@ -205,7 +190,6 @@
                             </Grid>
                             <BoxView Style="{StaticResource Divider}" />
 
-                            <!-- Store QRPh Code: View pill 85 x 29 (padding 6,10, gap 6) -->
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" HeightRequest="38">
                                 <VerticalStackLayout Grid.Column="0" Spacing="1">
                                     <Label Text="Store QRPh Code" Style="{StaticResource RowTitle}" />
@@ -227,13 +211,11 @@
                     </Border>
                 </VerticalStackLayout>
 
-                <!-- ===== Register & Data section (gap 8) ===== -->
                 <VerticalStackLayout Spacing="8">
                     <Label Text="Register &amp; Data" Style="{StaticResource SectionTitle}" />
                     <Border Style="{StaticResource SettingsCard}">
                         <VerticalStackLayout Spacing="12">
 
-                            <!-- Currency & Tax: grey pill (padding 4,9) -->
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" HeightRequest="38">
                                 <VerticalStackLayout Grid.Column="0" Spacing="1">
                                     <Label Text="Currency &amp; Tax" Style="{StaticResource RowTitle}" />
@@ -248,7 +230,6 @@
                             </Grid>
                             <BoxView Style="{StaticResource Divider}" />
 
-                            <!-- Export Shift Summary: coral CTA (padding 6,14) -->
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" HeightRequest="38">
                                 <VerticalStackLayout Grid.Column="0" Spacing="1">
                                     <Label Text="Export Shift Summary" Style="{StaticResource RowTitle}" />
@@ -268,7 +249,6 @@
             </VerticalStackLayout>
         </ScrollView>
 
-        <!-- ===== Bottom navbar: hairline 1 + bar 76 (padding 8,16,10,16), 3 tabs 84 x 58 spaced around ===== -->
         <BoxView Grid.Row="1" Color="{StaticResource BorderDefault}" />
         <Grid Grid.Row="2"
               Padding="16,8,16,10"
@@ -296,14 +276,13 @@
                        HeightRequest="16" VerticalTextAlignment="Center"
                        TextColor="{StaticResource Coral}" HorizontalOptions="Center" />
             </VerticalStackLayout>
-            <!-- Tab taps (prototype: instant switch) -->
+
             <Button Grid.Column="0" BackgroundColor="Transparent" BorderWidth="0"
                     CommandParameter="//home" Clicked="OnTabClicked" />
             <Button Grid.Column="1" BackgroundColor="Transparent" BorderWidth="0"
                     CommandParameter="//history" Clicked="OnTabClicked" />
         </Grid>
 
-        <!-- ===== Store QRPh overlay (not in Figma): backdrop + centered card, faded in ===== -->
         <Grid x:Name="QrLayer" Grid.RowSpan="3" IsVisible="False" Opacity="0">
             <BoxView Color="{StaticResource Backdrop}" />
             <Button Style="{StaticResource TapArea}" Clicked="OnCloseQrClicked" />
@@ -313,7 +292,7 @@
                     BackgroundColor="{StaticResource BgSurface}" Shadow="{StaticResource Elevation}"
                     HorizontalOptions="Center" VerticalOptions="Center">
                 <VerticalStackLayout Spacing="12">
-                    <!-- Heading + close button -->
+
                     <Grid ColumnDefinitions="*,32" HeightRequest="32">
                         <Label Grid.Column="0" Text="Store QRPh Code" Style="{StaticResource Title}"
                                HeightRequest="24" VerticalTextAlignment="Center" VerticalOptions="Center" />
@@ -322,10 +301,10 @@
                                      BorderWidth="0" BackgroundColor="{StaticResource BgSubtle}"
                                      Clicked="OnCloseQrClicked" />
                     </Grid>
-                    <!-- QR inner frame (same drawing as the receipt): 152 x 152, padding 12, radius 14 -->
+
                     <Border Padding="12" StrokeThickness="0" StrokeShape="RoundRectangle 14"
                             BackgroundColor="{StaticResource BgCanvas}" HorizontalOptions="Center">
-                        <!-- 21 x 21 module grid (128 / 21 = 6.1 per module). Dots are added in code-behind. -->
+
                         <Grid x:Name="QrGrid" WidthRequest="128" HeightRequest="128">
                             <Border Grid.Row="0" Grid.Column="0" Grid.RowSpan="7" Grid.ColumnSpan="7"
                                     Stroke="{StaticResource InkPrimary}" StrokeThickness="6.1"

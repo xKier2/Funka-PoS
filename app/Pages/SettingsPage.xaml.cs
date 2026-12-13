@@ -6,14 +6,11 @@ namespace Funka.Pages;
 
 public partial class SettingsPage : ContentPage
 {
-	// The single settings row, loaded every time the page is shown
+
 	PosSettings? settings;
 
-	// Distance the toggle knob travels: track 42 - padding 3 x 2 - knob 18
 	const double KnobTravel = 18;
 
-	// Dots of the store QR (same drawing as the receipt QR, 21 x 21 modules, '#' = dot).
-	// The three finder squares are drawn in the XAML.
 	string[] qrDots =
 	{
 		"........#.##.........",
@@ -50,7 +47,6 @@ public partial class SettingsPage : ContentPage
 		return (Color)Application.Current!.Resources[key];
 	}
 
-	// "₱1,135" like the design (no decimals)
 	private string Money(decimal amount)
 	{
 		string symbol = settings != null ? settings.CurrencySymbol : "₱";
@@ -70,23 +66,20 @@ public partial class SettingsPage : ContentPage
 			if (settings == null)
 				throw new Exception(App.Db.StatusMessage);
 
-			// Store card
 			StoreNameLabel.Text = settings.StoreName;
 			StoreChineseLabel.Text = settings.StoreChineseName;
 			string role = App.Order.CurrentEmployee != null ? App.Order.CurrentEmployee.Role : "Cashier";
 			ModeLabel.Text = $"{role} Mode";
-			// "POS-01" -> "#01"
+
 			string terminal = settings.TerminalCode;
 			int dash = terminal.LastIndexOf('-');
 			TerminalLabel.Text = "Terminal #" + (dash >= 0 ? terminal.Substring(dash + 1) : terminal);
 			ShiftLabel.Text = "Shift started " + App.Order.ShiftStartedAt.ToString("h:mm tt", CultureInfo.InvariantCulture);
 
-			// POS Preferences
 			ShowOrderType();
 			await SetToggle(SoundTrack, SoundKnob, settings.EnableOrderSound, false);
 			await SetToggle(ReceiptTrack, ReceiptKnob, settings.AutoOpenReceipt, false);
 
-			// Register & Data
 			VatModeLabel.Text = settings.IsVatInclusive ? "VAT-inclusive (read-only)" : "VAT-exclusive (read-only)";
 			CurrencyLabel.Text = $"PHP {settings.CurrencySymbol} • {settings.VatRate * 100:0}% VAT";
 
@@ -102,8 +95,6 @@ public partial class SettingsPage : ContentPage
 			await DisplayAlertAsync("Error", "Could not load settings.", "OK");
 		}
 	}
-
-	// ---------- Default Order Type (Dine-In / Takeout) ----------
 
 	private async void OnDineInClicked(object sender, EventArgs e)
 	{
@@ -125,7 +116,7 @@ public partial class SettingsPage : ContentPage
 			ShowOrderType();
 			await App.Db.SaveSettings(settings);
 			await App.Order.Refresh();
-			// No order being rung up yet: the next one starts with the new default
+
 			if (App.Order.Cart.Count == 0)
 				App.Order.ResetForNewOrder();
 		}
@@ -161,8 +152,6 @@ public partial class SettingsPage : ContentPage
 		}
 	}
 
-	// ---------- Toggles (Order Sound, Auto-Open E-Receipt) ----------
-
 	private async void OnSoundClicked(object sender, EventArgs e)
 	{
 		if (settings == null)
@@ -189,7 +178,7 @@ public partial class SettingsPage : ContentPage
 			settings.AutoOpenReceipt = !settings.AutoOpenReceipt;
 			await SetToggle(ReceiptTrack, ReceiptKnob, settings.AutoOpenReceipt, true);
 			await App.Db.SaveSettings(settings);
-			await App.Order.Refresh();   // the Confirm page reads App.Order.AutoOpenReceipt
+			await App.Order.Refresh();
 		}
 		catch (Exception ex)
 		{
@@ -198,7 +187,6 @@ public partial class SettingsPage : ContentPage
 		}
 	}
 
-	// On = coral track, knob right. Off = strong-border track, knob left.
 	private async Task SetToggle(Border track, BoxView knob, bool on, bool animate)
 	{
 		track.BackgroundColor = on ? Token("Coral") : Token("BorderStrong");
@@ -208,8 +196,6 @@ public partial class SettingsPage : ContentPage
 		else
 			knob.TranslationX = x;
 	}
-
-	// ---------- Store QRPh Code overlay (not in Figma) ----------
 
 	private void BuildQr()
 	{
@@ -253,8 +239,6 @@ public partial class SettingsPage : ContentPage
 		QrLayer.IsVisible = false;
 	}
 
-	// ---------- Export Shift Summary ----------
-
 	private async void OnExportClicked(object sender, EventArgs e)
 	{
 		try
@@ -284,8 +268,6 @@ public partial class SettingsPage : ContentPage
 			await DisplayAlertAsync("Error", "Could not build the shift summary.", "OK");
 		}
 	}
-
-	// ---------- Bottom navbar ----------
 
 	private async void OnTabClicked(object sender, EventArgs e)
 	{

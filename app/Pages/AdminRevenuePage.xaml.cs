@@ -6,16 +6,14 @@ namespace Funka.Pages;
 
 public partial class AdminRevenuePage : ContentPage
 {
-	// Selected period: "today", "week" or "month"
+
 	string currentPeriod = "today";
 
-	// Last loaded figures, reused by Export
 	DateTime fromDate = DateTime.Today;
 	DateTime toDate = DateTime.Today;
 	List<Orders> paidOrders = new List<Orders>();
 	decimal vatRate = 0.12m;
 
-	// List rows: 39 high, every row after the first adds 12 + divider 1 + 12
 	const double RowHeight = 39;
 	const double RowStep = 64;
 
@@ -31,11 +29,10 @@ public partial class AdminRevenuePage : ContentPage
 			await Shell.Current.GoToAsync("//login", false);
 			return;
 		}
-		// New orders may have been paid since the page was last shown
+
 		await ShowRevenue();
 	}
 
-	// Reads the paid orders of the selected period and fills the cards and the list
 	private async Task ShowRevenue()
 	{
 		try
@@ -43,7 +40,7 @@ public partial class AdminRevenuePage : ContentPage
 			toDate = DateTime.Today;
 			if (currentPeriod == "week")
 			{
-				// Monday of this week .. today
+
 				int daysSinceMonday = ((int)toDate.DayOfWeek + 6) % 7;
 				fromDate = toDate.AddDays(-daysSinceMonday);
 			}
@@ -76,7 +73,6 @@ public partial class AdminRevenuePage : ContentPage
 			}
 			decimal average = paidOrders.Count > 0 ? total / paidOrders.Count : 0;
 
-			// Percentages of the total, rounded so the two add up to 100
 			int cashPercent = 0, qrphPercent = 0;
 			if (total > 0)
 			{
@@ -102,12 +98,11 @@ public partial class AdminRevenuePage : ContentPage
 				rows.Add(MakeRow(order, rows.Count > 0));
 
 			orderList.ItemsSource = rows;
-			// A CollectionView inside a ScrollView needs its height: first row 39, then 64 per row
+
 			orderList.HeightRequest = rows.Count == 0 ? 0 : RowHeight + RowStep * (rows.Count - 1);
 			orderList.IsVisible = rows.Count > 0;
 			emptyLabel.IsVisible = rows.Count == 0;
 
-			// Windows gives the first button (Export) keyboard focus and draws a focus box around the pill
 			exportButton.Unfocus();
 		}
 		catch (Exception ex)
@@ -117,14 +112,12 @@ public partial class AdminRevenuePage : ContentPage
 		}
 	}
 
-	// Turns one Orders row into what one list row shows
 	private RevenueRow MakeRow(Orders order, bool showDivider)
 	{
 		DateTime paidAt = InputGuard.ParseIsoOrFallback(order.CreatedAt);
 		string items = order.ItemCount == 1 ? "1 item" : $"{order.ItemCount} items";
 		bool isCash = order.PaymentMethod == "Cash";
 
-		// Today shows the time only; week and month also show the day
 		string when = paidAt.ToString("h:mm tt", CultureInfo.InvariantCulture);
 		if (currentPeriod != "today")
 			when = paidAt.ToString("MMM d", CultureInfo.InvariantCulture) + ", " + when;
@@ -140,7 +133,6 @@ public partial class AdminRevenuePage : ContentPage
 		return row;
 	}
 
-	// "Dec 11, 2026" or "Dec 7 – Dec 11, 2026" (both years when the range crosses one)
 	private string RangeText()
 	{
 		CultureInfo inv = CultureInfo.InvariantCulture;
@@ -161,8 +153,6 @@ public partial class AdminRevenuePage : ContentPage
 		return "₱" + amount.ToString("N2", CultureInfo.InvariantCulture);
 	}
 
-	// ---------- Period switcher ----------
-
 	private async void OnPeriodClicked(object sender, EventArgs e)
 	{
 		string period = (string)((Button)sender).CommandParameter;
@@ -178,8 +168,6 @@ public partial class AdminRevenuePage : ContentPage
 		await ShowRevenue();
 	}
 
-	// Selected tab: surface with a brand stroke, 34 high and 2 wider (Figma 119.67 vs 117.67),
-	// SemiBold coral. Others: no fill, 32 high, Medium secondary.
 	private void SetTabLook(int column, Border tab, Label label, bool active)
 	{
 		periodGrid.ColumnDefinitions[column].Width = new GridLength(active ? 119.67 : 117.67, GridUnitType.Star);
@@ -190,9 +178,6 @@ public partial class AdminRevenuePage : ContentPage
 		label.TextColor = Res(active ? "Coral" : "InkSecondary");
 	}
 
-	// ---------- Export ----------
-
-	// Shows a summary of the selected period (writing files is not part of the course code)
 	private async void OnExportClicked(object sender, EventArgs e)
 	{
 		try
@@ -234,8 +219,6 @@ public partial class AdminRevenuePage : ContentPage
 		}
 	}
 
-	// ---------- Bottom navbar ----------
-
 	private async void OnTabClicked(object sender, EventArgs e)
 	{
 		Button button = (Button)sender;
@@ -247,7 +230,6 @@ public partial class AdminRevenuePage : ContentPage
 		return (Color)Application.Current!.Resources[key];
 	}
 
-	// ===== Sign Out (top bar button): the cashier side's "Sign Out - Popup" =====
 	private async void OnSignOutClicked(object sender, EventArgs e)
 	{
 		await ShowSignOut(true);
@@ -261,13 +243,11 @@ public partial class AdminRevenuePage : ContentPage
 			await signOutLayer.FadeTo(1, Motion.Dissolve, Motion.InOut);
 	}
 
-	// Cancel and a tap on the backdrop (prototype: CLOSE, instant)
 	private void OnCloseSignOutClicked(object sender, EventArgs e)
 	{
 		signOutLayer.IsVisible = false;
 	}
 
-	// Forget the signed-in staff and the unsaved cart, then back to the login screen
 	private async void OnConfirmSignOutClicked(object sender, EventArgs e)
 	{
 		signOutLayer.IsVisible = false;
@@ -284,29 +264,28 @@ public partial class AdminRevenuePage : ContentPage
 	}
 
 #if DEBUG
-	// Design comparison only (DebugScreens): "week" or "month" selects that period.
+
 	public async Task DebugShow(string state)
 	{
 		if (state == "week" || state == "month")
 			await SelectPeriod(state);
-		// "signout": the Sign Out popup, already faded in
+
 		if (state == "signout")
 			await ShowSignOut(false);
-		// Windows may focus the first Button after load; keep the capture clean
+
 		exportButton.Unfocus();
 		signOutCancelButton.Unfocus();
 	}
 #endif
 }
 
-// What one order history row shows (built from an Orders row in MakeRow)
 public class RevenueRow
 {
-	public string OrderNumber { get; set; } = "";    // "#FNK-0042"
-	public string PaymentMethod { get; set; } = "";  // "QRPh" / "Cash"
-	public string Meta { get; set; } = "";           // "2:35 PM • Dine-In • 2 items"
-	public string AmountText { get; set; } = "";     // "+₱590.00"
+	public string OrderNumber { get; set; } = "";
+	public string PaymentMethod { get; set; } = "";
+	public string Meta { get; set; } = "";
+	public string AmountText { get; set; } = "";
 	public Color AmountColor { get; set; } = Colors.Transparent;
 	public Color TagBackground { get; set; } = Colors.Transparent;
-	public bool ShowDivider { get; set; }            // false for the first row
+	public bool ShowDivider { get; set; }
 }

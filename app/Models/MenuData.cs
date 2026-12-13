@@ -1,7 +1,5 @@
 namespace Funka.Models;
 
-/// <summary>Menu content transcribed from the Funka Figma file (Home grid, dish Sliders and
-/// "Product Option Controls (All Dishes)"). Default indices match each Slider frame.</summary>
 public static class MenuData
 {
     static OptionChoice C(string label, decimal price = 0, string? summary = null, string? cart = null) => new(label, price, summary, cart);

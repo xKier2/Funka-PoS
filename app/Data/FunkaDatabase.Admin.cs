@@ -4,20 +4,15 @@ using Funka.Services;
 
 namespace Funka.Data;
 
-/// <summary>One option group of a product with its choices, as the admin Edit/Add Product screen edits it.</summary>
 public class ProductGroupEdit
 {
     public MenuOptionGroups Group { get; set; } = new MenuOptionGroups();
     public List<MenuOptionChoices> Choices { get; set; } = new List<MenuOptionChoices>();
 }
 
-/// <summary>Admin panel queries (Products, Edit/Add Product, Cashiers, Revenue). Same pattern as the rest of
-/// FunkaDatabase: Init() first, errors go to StatusMessage.</summary>
 public partial class FunkaDatabase
 {
-    // ---------- Staff (Admin - Cashiers) ----------
 
-    /// <summary>Cashier accounts (admins are not listed), by employee ID. search matches ID or full name.</summary>
     public async Task<List<Employees>> GetStaff(string? search)
     {
         try
@@ -43,7 +38,6 @@ public partial class FunkaDatabase
         return new List<Employees>();
     }
 
-    /// <summary>Creates a cashier account. Returns "" on success, otherwise the reason it was refused.</summary>
     public async Task<string> AddCashier(string employeeCode, string fullName, string password)
     {
         try
@@ -86,7 +80,6 @@ public partial class FunkaDatabase
         }
     }
 
-    /// <summary>Active/Disabled toggle. A disabled account can't sign in.</summary>
     public async Task SetEmployeeActive(int employeeId, bool active)
     {
         try
@@ -103,7 +96,6 @@ public partial class FunkaDatabase
         }
     }
 
-    /// <summary>Deletes a cashier account from SQLite (never removes Admin accounts).</summary>
     public async Task RemoveCashier(int employeeId)
     {
         try
@@ -120,7 +112,6 @@ public partial class FunkaDatabase
         }
     }
 
-    /// <summary>Sets a new password (Reset Password). Returns "" on success, otherwise the reason.</summary>
     public async Task<string> ResetPassword(int employeeId, string newPassword)
     {
         try
@@ -148,9 +139,6 @@ public partial class FunkaDatabase
         }
     }
 
-    // ---------- Products (Admin - Products, Edit / Add Product) ----------
-
-    /// <summary>Every product on the menu (available and sold out), in menu order. Deleted products are not listed.</summary>
     public async Task<List<MenuItems>> GetAdminProducts()
     {
         try
@@ -183,7 +171,6 @@ public partial class FunkaDatabase
         return null;
     }
 
-    /// <summary>A product's option groups with their choices, in order.</summary>
     public async Task<List<ProductGroupEdit>> GetProductGroups(int menuItemId)
     {
         var result = new List<ProductGroupEdit>();
@@ -208,7 +195,6 @@ public partial class FunkaDatabase
         return result;
     }
 
-    /// <summary>Number of option groups per product id (Products list "3 option groups").</summary>
     public async Task<Dictionary<int, int>> GetGroupCounts()
     {
         var counts = new Dictionary<int, int>();
@@ -227,7 +213,6 @@ public partial class FunkaDatabase
         return counts;
     }
 
-    /// <summary>Available / Sold Out toggle. Sold-out products are hidden from the cashier's Home menu.</summary>
     public async Task SetProductAvailable(int menuItemId, bool available)
     {
         try
@@ -244,8 +229,6 @@ public partial class FunkaDatabase
         }
     }
 
-    /// <summary>Saves a product and replaces its option groups, in one transaction (Save Changes / Create Product).
-    /// item.Id = 0 creates a new product. Returns the product id, or 0 if it failed (see StatusMessage).</summary>
     public async Task<int> SaveProduct(MenuItems item, List<ProductGroupEdit> groups)
     {
         try
@@ -280,7 +263,6 @@ public partial class FunkaDatabase
             if (item.HeroSubtitle == "")
                 item.HeroSubtitle = item.Subtitle;
 
-            // Sanitize allergens list
             var sanitizedAllergens = GetAllergens(item)
                 .Select(a => InputGuard.SanitizeText(a, InputGuard.MaxAllergenLength))
                 .Where(a => a != "")
@@ -289,7 +271,6 @@ public partial class FunkaDatabase
                 .ToList();
             SetAllergens(item, sanitizedAllergens);
 
-            // Validate and sanitize every option group and choice
             foreach (var edit in groups)
             {
                 string groupName = InputGuard.SanitizeText(edit.Group.Name, InputGuard.MaxGroupNameLength);
@@ -327,7 +308,7 @@ public partial class FunkaDatabase
             }
 
             if (item.ImageKey == "")
-                item.ImageKey = category.IconKey; // no photo picker in the design: use the category's picture
+                item.ImageKey = category.IconKey;
             item.IsActive = true;
             if (item.Id == 0)
                 item.SortOrder = (await conn.ExecuteScalarAsync<int>("SELECT COALESCE(MAX(SortOrder), 0) FROM MenuItems")) + 1;
@@ -339,7 +320,6 @@ public partial class FunkaDatabase
                 else
                     tran.Update(item);
 
-                // Replace the option groups and choices
                 foreach (var old in tran.Table<MenuOptionGroups>().Where(g => g.MenuItemId == item.Id).ToList())
                 {
                     tran.Execute("DELETE FROM MenuOptionChoices WHERE OptionGroupId = ?", old.Id);
@@ -377,7 +357,6 @@ public partial class FunkaDatabase
         return 0;
     }
 
-    /// <summary>Removes a product from the menu. Past orders keep their own copy of its name and price.</summary>
     public async Task DeleteProduct(int menuItemId)
     {
         try
@@ -395,7 +374,6 @@ public partial class FunkaDatabase
         }
     }
 
-    // Allergens are stored as a JSON list in MenuItems.AllergensJson; these keep JSON out of the pages.
     public static List<string> GetAllergens(MenuItems item)
     {
         try
@@ -416,7 +394,7 @@ public partial class FunkaDatabase
     }
 
 #if DEBUG
-    /// <summary>DEBUG only (DebugScreens): sets an account's name and last sign-in to match the Figma Cashiers frame.</summary>
+
     public async Task DebugSetStaff(string employeeCode, string fullName, DateTime lastSignIn)
     {
         await Init();
@@ -425,9 +403,6 @@ public partial class FunkaDatabase
     }
 #endif
 
-    // ---------- Revenue (Admin - Revenue) ----------
-
-    /// <summary>Paid orders from fromDate to toDate (whole days, inclusive), newest first.</summary>
     public async Task<List<Orders>> GetPaidOrders(DateTime fromDate, DateTime toDate)
     {
         try

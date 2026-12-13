@@ -6,17 +6,14 @@
              BackgroundColor="{StaticResource BgCanvas}"
              NavigatedTo="OnNavigatedTo">
 
-    <!-- Figma "Home": Main Content 746, hairline 1, Bottom Navbar 76 -->
     <Grid RowDefinitions="*,1,76">
 
-        <!-- ===== Main content (Figma "Main Content": padding 22,20,14,20, gap 16) ===== -->
         <Grid x:Name="mainContent"
               Grid.Row="0"
               Padding="20,22,20,14"
               RowSpacing="16"
               RowDefinitions="50,44,78,24,*">
 
-            <!-- Top app bar: menu (38), logo (88 x 50), balance spacer (38) -->
             <Grid Grid.Row="0" ColumnDefinitions="38,*,38">
                 <ImageButton Grid.Column="0"
                              Source="ic_menu_ink.png"
@@ -33,7 +30,6 @@
                        HorizontalOptions="Center" />
             </Grid>
 
-            <!-- Search row: input 371 x 44 (padding 0,14, gap 10) -->
             <Border Grid.Row="1"
                     HeightRequest="44"
                     Padding="14,0"
@@ -55,7 +51,6 @@
                 </Grid>
             </Border>
 
-            <!-- Category row: 5 equal columns, bubble 56, gap 6, label 11/16 -->
             <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*,*">
 
                 <VerticalStackLayout Grid.Column="0" Spacing="6" HorizontalOptions="Center">
@@ -128,7 +123,6 @@
                         CommandParameter="Beverages" Clicked="OnCategoryClicked" />
             </Grid>
 
-            <!-- Grid header: "Menu Items" 16/24, count 12/18 -->
             <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
                 <Label Grid.Column="0" Text="Menu Items" Style="{StaticResource Title}"
                        HeightRequest="24" VerticalTextAlignment="Center" VerticalOptions="Center" />
@@ -137,9 +131,6 @@
                        HeightRequest="18" VerticalTextAlignment="Center" VerticalOptions="Center" />
             </Grid>
 
-            <!-- Product grid: 2 columns, gap 12, cards 196 high.
-                 Windows adds CollectionView item spacing on every side, so spacing is 0 here:
-                 each item has 6 left/right + 12 bottom padding and the list is pulled out 6 on both sides. -->
             <CollectionView x:Name="productList" Grid.Row="4" SelectionMode="None"
                             Margin="-6,0,-6,0">
                 <CollectionView.ItemsLayout>
@@ -149,7 +140,7 @@
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <Grid Padding="6,0,6,12">
-                            <!-- Card: padding 12,14 inside a 1px stroke, gap 8 -->
+
                             <Border HeightRequest="196"
                                     Padding="14,12"
                                     StrokeShape="RoundRectangle 16"
@@ -168,7 +159,7 @@
                                                HeightRequest="16" VerticalTextAlignment="Center"
                                                TextColor="{StaticResource InkMuted}" HorizontalOptions="Center" />
                                     </VerticalStackLayout>
-                                    <!-- Price: "₱" 12/16, whole 16/20, ".00" 11/16 on one baseline -->
+
                                     <HorizontalStackLayout Spacing="1" HorizontalOptions="Center" HeightRequest="20">
                                         <Label Text="₱" FontFamily="PoppinsSemiBold" FontSize="12"
                                                HeightRequest="16" Margin="0,4,0,0" VerticalTextAlignment="Center"
@@ -182,7 +173,7 @@
                                     </HorizontalStackLayout>
                                 </VerticalStackLayout>
                             </Border>
-                            <!-- Transparent button = whole card is tappable -->
+
                             <Button BackgroundColor="Transparent" BorderWidth="0"
                                     CommandParameter="{Binding .}" Clicked="OnDishClicked" />
                         </Grid>
@@ -190,7 +181,6 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
 
-            <!-- Floating Active Order bar (only when the cart has items): 371 x 60, padding 10,10,10,20 -->
             <Grid x:Name="activeOrderBar" Grid.Row="4" IsVisible="False"
                   VerticalOptions="End" HeightRequest="60">
                 <Border StrokeShape="RoundRectangle 30"
@@ -208,7 +198,7 @@
                                    TextColor="{StaticResource OnBrand}" />
                         </VerticalStackLayout>
                         <HorizontalStackLayout Grid.Column="1" Spacing="12">
-                            <!-- Total: "₱" 13/16, whole 17/22, ".00" 11/16 on one baseline -->
+
                             <HorizontalStackLayout Spacing="1" VerticalOptions="Center" HeightRequest="22">
                                 <Label Text="₱" FontFamily="PoppinsSemiBold" FontSize="13"
                                        HeightRequest="16" Margin="0,4,0,0" VerticalTextAlignment="Center"
@@ -232,7 +222,6 @@
             </Grid>
         </Grid>
 
-        <!-- ===== Bottom navbar: hairline 1 + bar 76 (padding 8,16,10,16), 3 tabs 84 x 58 spaced around ===== -->
         <BoxView Grid.Row="1" Color="{StaticResource BorderDefault}" />
         <Grid Grid.Row="2"
               Padding="16,8,16,10"
@@ -260,21 +249,18 @@
                        HeightRequest="16" VerticalTextAlignment="Center"
                        TextColor="{StaticResource InkMuted}" HorizontalOptions="Center" />
             </VerticalStackLayout>
-            <!-- Tab taps (prototype: instant switch) -->
+
             <Button Grid.Column="1" BackgroundColor="Transparent" BorderWidth="0"
                     CommandParameter="//history" Clicked="OnTabClicked" />
             <Button Grid.Column="2" BackgroundColor="Transparent" BorderWidth="0"
                     CommandParameter="//settings" Clicked="OnTabClicked" />
         </Grid>
 
-        <!-- ===== Dish sheet layer (covers the whole page) ===== -->
         <Grid x:Name="sheetLayer" Grid.RowSpan="3" IsVisible="False">
 
-            <!-- Backdrop: tap outside the sheet closes it -->
             <BoxView x:Name="sheetBackdrop" Color="{StaticResource Backdrop}" />
             <Button BackgroundColor="Transparent" BorderWidth="0" Clicked="OnCloseSheetClicked" />
 
-            <!-- The sheet (740 high, top corners 24). Its StrokeShape also clips the dark arch. -->
             <Border x:Name="dishSheet"
                     SizeChanged="OnDishSheetSizeChanged"
                     HeightRequest="740"
@@ -282,17 +268,11 @@
                     StrokeThickness="0"
                     StrokeShape="RoundRectangle 24,24,0,0"
                     BackgroundColor="{StaticResource BgCanvas}">
-                <!-- Hero 264, options 342, pinned footer 134 -->
+
                 <Grid RowDefinitions="264,342,134">
 
-                    <!-- Curved product hero (clips the arch at 264) -->
                     <Grid Grid.Row="0" IsClippedToBounds="True">
-                        <!-- Figma arch: 580 x 298 at y -34, bottom radius 290 = a circle of radius 290
-                             whose bottom touches y 264. A 580 circle placed at y -316 draws the same curve.
-                             Negative side margins (411 + 2 x 84.5 = 580) let it be wider than the sheet;
-                             a WidthRequest alone gets squeezed to the sheet width. -->
-                        <!-- Sizes below are the 411-wide defaults; OnDishSheetSizeChanged rescales the arch
-                             and the pattern to the real sheet width so they always cover the hero. -->
+
                         <Border x:Name="heroArch"
                                 HeightRequest="580"
                                 VerticalOptions="Start"
@@ -300,7 +280,7 @@
                                 StrokeThickness="0"
                                 StrokeShape="RoundRectangle 290"
                                 BackgroundColor="{StaticResource InkPrimary}">
-                            <!-- Pattern covers only the visible part of the circle (bottom 298), AspectFill so it never stretches -->
+
                             <Grid>
                                 <Image x:Name="heroPattern" Source="pattern_lowpoly.png" Aspect="AspectFill"
                                        HeightRequest="298" HorizontalOptions="Fill"
@@ -308,13 +288,12 @@
                             </Grid>
                         </Border>
 
-                        <!-- Hero content: padding 10,20,12,20, gap 2 -->
                         <VerticalStackLayout Padding="20,10,20,12" Spacing="2">
-                            <!-- Grabber 116 x 5 -->
+
                             <Border WidthRequest="116" HeightRequest="5"
                                     StrokeThickness="0" StrokeShape="RoundRectangle 2.5"
                                     BackgroundColor="{StaticResource Grabber}" Opacity="0.72" />
-                            <!-- Title: name 22/30, subtitle 12/18, gap 1 (top padding set per dish in code) -->
+
                             <VerticalStackLayout x:Name="sheetTitleStack" Padding="0,6,0,0" Spacing="1"
                                                  HorizontalOptions="Center">
                                 <Label x:Name="sheetNameLabel" Text="Hot Pot" Style="{StaticResource Heading1}"
@@ -326,7 +305,7 @@
                             </VerticalStackLayout>
                             <Image x:Name="sheetImage" Source="food_hot_pot.png" Aspect="AspectFit"
                                    WidthRequest="134" HeightRequest="134" HorizontalOptions="Center" />
-                            <!-- Price: "₱" 14/20, whole 22/26, ".00" 13/18 on one baseline, gap 2 -->
+
                             <HorizontalStackLayout Spacing="2" HorizontalOptions="Center" HeightRequest="26">
                                 <Label Text="₱" FontFamily="PoppinsSemiBold" FontSize="14"
                                        HeightRequest="20" Margin="0,6,0,0" VerticalTextAlignment="Center"
@@ -340,31 +319,28 @@
                             </HorizontalStackLayout>
                         </VerticalStackLayout>
 
-                        <!-- Larger invisible hit area over the grabber -->
                         <Button WidthRequest="160" HeightRequest="28" VerticalOptions="Start"
                                 BackgroundColor="Transparent" BorderWidth="0"
                                 Clicked="OnCloseSheetClicked" />
                     </Grid>
 
-                    <!-- Scrollable options area: padding 14,22,18,22 -->
                     <ScrollView Grid.Row="1">
                         <VerticalStackLayout Padding="22,14,22,18">
-                            <!-- Allergen tags (built in code): padding 2,0,18,0, gap 8 -->
+
                             <HorizontalStackLayout x:Name="allergenStrip" Spacing="8" Padding="0,2,0,18"
                                                    HeightRequest="46" HorizontalOptions="Center" />
-                            <!-- Section title 17/24 + 10 bottom padding -->
+
                             <Label Text="Order Details" FontFamily="PoppinsSemiBold" FontSize="17"
                                    HeightRequest="24" VerticalTextAlignment="Center" Margin="0,0,0,10" />
                             <BoxView HeightRequest="1" Color="{StaticResource BorderDefault}" />
-                            <!-- Option rows (built in code from dish.Options) -->
+
                             <VerticalStackLayout x:Name="optionRows" />
                         </VerticalStackLayout>
                     </ScrollView>
 
-                    <!-- Pinned footer: padding 12,22,18,22, gap 10: quantity bar 48 + add button 46 -->
                     <VerticalStackLayout Grid.Row="2" Padding="22,12,22,18" Spacing="10"
                                          BackgroundColor="{StaticResource BgCanvas}">
-                        <!-- Quantity bar: dark pill, padding 9,10,9,18; stepper 30 / gap 14 -->
+
                         <Border HeightRequest="48" Padding="18,9,10,9"
                                 StrokeThickness="0" StrokeShape="RoundRectangle 24"
                                 BackgroundColor="{StaticResource InkPrimary}">
@@ -389,7 +365,7 @@
                                 </HorizontalStackLayout>
                             </Grid>
                         </Border>
-                        <!-- Add to Order: 46 high, radius 12; text = ButtonText values (Styles are for Labels, so repeated here) -->
+
                         <Button x:Name="addToOrderButton"
                                 Text="Add to Order  •  ₱475.00"
                                 HeightRequest="46" CornerRadius="12" Padding="20,0"
@@ -403,14 +379,11 @@
             </Border>
         </Grid>
 
-        <!-- ===== Staff Drawer (Figma "Staff Drawer": full screen, padding 32,24,28,24, gap 24, no backdrop) =====
-             Rows: header 36, line, Sold Out, line, Common Allergens, line, Privacy Notice, spacer, footer 79 -->
         <Grid x:Name="drawerLayer" Grid.RowSpan="3" IsVisible="False"
               BackgroundColor="{StaticResource BgCanvas}"
               Padding="24,32,24,28" RowSpacing="24"
               RowDefinitions="36,1,Auto,1,Auto,1,Auto,*,79">
 
-            <!-- Header: "Funka" Bold 24 + "中国菜" 14 (gap 8, baseline), close button 36 (X 20) -->
             <Grid Grid.Row="0" ColumnDefinitions="*,36">
                 <HorizontalStackLayout Grid.Column="0" Spacing="8">
                     <Label Text="Funka" FontFamily="PoppinsBold" FontSize="24"
@@ -428,7 +401,6 @@
 
             <BoxView Grid.Row="1" Color="{StaticResource BorderHairline}" />
 
-            <!-- Sold Out section (gap 14): title row 23, one row per sold-out product (built in code) -->
             <VerticalStackLayout Grid.Row="2" Spacing="14">
                 <Grid ColumnDefinitions="*,Auto" HeightRequest="23">
                     <Label Grid.Column="0" Text="Sold Out" FontFamily="PoppinsSemiBold" FontSize="15"
@@ -442,7 +414,6 @@
 
             <BoxView Grid.Row="3" Color="{StaticResource BorderHairline}" />
 
-            <!-- Common Allergens (gap 12): chips wrapped into lines of 363, gap 8 (built in code) -->
             <VerticalStackLayout Grid.Row="4" Spacing="12">
                 <Label Text="Common Allergens" FontFamily="PoppinsSemiBold" FontSize="15"
                        HeightRequest="23" VerticalTextAlignment="Center" />
@@ -451,7 +422,6 @@
 
             <BoxView Grid.Row="5" Color="{StaticResource BorderHairline}" />
 
-            <!-- Privacy Notice (gap 8): title 15 + paragraph 12/19 -->
             <VerticalStackLayout Grid.Row="6" Spacing="8">
                 <Label Text="Privacy Notice" FontFamily="PoppinsSemiBold" FontSize="15"
                        HeightRequest="23" VerticalTextAlignment="Center" />
@@ -460,7 +430,6 @@
                        TextColor="{StaticResource InkSecondary}" />
             </VerticalStackLayout>
 
-            <!-- Footer (gap 14): Sign Out outline pill 48 + version 11 -->
             <VerticalStackLayout Grid.Row="8" Spacing="14">
                 <Grid HeightRequest="48">
                     <Border StrokeShape="RoundRectangle 24"
@@ -482,10 +451,8 @@
             </VerticalStackLayout>
         </Grid>
 
-        <!-- ===== Sign Out popup (Figma "Sign Out - Popup": 328 x 261 card, padding 26,22,22,22, gap 16;
-             the Border padding adds 1 for the stroke, as Figma lays out inside it) ===== -->
         <Grid x:Name="signOutLayer" Grid.RowSpan="3" IsVisible="False">
-            <!-- Backdrop 25%: tap outside closes the popup -->
+
             <BoxView Color="{StaticResource Backdrop}" />
             <Button BackgroundColor="Transparent" BorderWidth="0" Clicked="OnCancelSignOutClicked" />
 
@@ -497,7 +464,7 @@
                     Shadow="{StaticResource Elevation}"
                     HorizontalOptions="Center" VerticalOptions="Center">
                 <VerticalStackLayout Spacing="16">
-                    <!-- Icon badge: DangerSoft ring 64, Danger circle 46, log-out icon 20 -->
+
                     <Border WidthRequest="64" HeightRequest="64" HorizontalOptions="Center"
                             StrokeThickness="0" StrokeShape="RoundRectangle 32"
                             BackgroundColor="{StaticResource DangerSoft}">
@@ -507,7 +474,7 @@
                             <Image Source="ic_logout_light.png" WidthRequest="20" HeightRequest="20" />
                         </Border>
                     </Border>
-                    <!-- Text (gap 6): Bold 19 + Regular 12/18, 268 wide, centred -->
+
                     <VerticalStackLayout Spacing="6" WidthRequest="268" HorizontalOptions="Center">
                         <Label Text="Sign Out?" FontFamily="PoppinsBold" FontSize="19"
                                HeightRequest="29" VerticalTextAlignment="Center" HorizontalOptions="Center" />
@@ -516,8 +483,7 @@
                                HorizontalTextAlignment="Center"
                                TextColor="{StaticResource InkSecondary}" />
                     </VerticalStackLayout>
-                    <!-- Buttons 44 high, gap 10: Cancel (outline) 137, Sign Out (Danger) 135.
-                         Drawn as Border + Label (a WinUI Button draws 2px inside its cell), tapped through a transparent Button. -->
+
                     <Grid ColumnDefinitions="137,135" ColumnSpacing="10" HeightRequest="44">
                         <Border Grid.Column="0" StrokeShape="RoundRectangle 22"
                                 Stroke="{StaticResource BorderDefault}" StrokeThickness="1"

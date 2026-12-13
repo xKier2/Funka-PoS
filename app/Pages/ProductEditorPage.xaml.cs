@@ -6,12 +6,12 @@ namespace Funka.Pages;
 
 public partial class ProductEditorPage : ContentPage
 {
-	// Which product the editor opens: its MenuItems.Id, or 0 for Add Product. Set before GoToAsync("product-editor").
+
 	public static int ProductId { get; set; }
 
-	const double KnobTravel = 18;   // 40 track - 2 x 3 padding - 16 knob
-	const double FlowWidth = 337;   // inner width of the General Information card
-	const double ChipFlowWidth = 341; // inner width of a group card
+	const double KnobTravel = 18;
+	const double FlowWidth = 337;
+	const double ChipFlowWidth = 341;
 
 	private bool loaded;
 	private MenuItems item = new MenuItems();
@@ -21,7 +21,6 @@ public partial class ProductEditorPage : ContentPage
 	private int categoryId;
 	private bool available = true;
 
-	// Inline group editor (not in Figma): which group is open (-1 = none, groups.Count = a new group) and its working copy
 	private int editIndex = -1;
 	private string draftName = "";
 	private string draftMode = "single";
@@ -78,7 +77,6 @@ public partial class ProductEditorPage : ContentPage
 		categoryId = item.CategoryId;
 		available = item.IsAvailable;
 
-		// Edit vs Add differences (Figma frames)
 		TitleLabel.Text = isNew ? "Add Product" : "Edit Product";
 		SubtitleLabel.Text = isNew ? "New menu item" : $"{item.Name} • {CategoryName(categoryId)}";
 		DeleteCircle.IsVisible = !isNew;
@@ -110,8 +108,6 @@ public partial class ProductEditorPage : ContentPage
 		await SetToggles(false);
 	}
 
-	// ---------- Header / bottom bar ----------
-
 	private async void OnBackClicked(object sender, EventArgs e)
 	{
 		await Shell.Current.GoToAsync("..", false);
@@ -139,7 +135,7 @@ public partial class ProductEditorPage : ContentPage
 	{
 		try
 		{
-			// An open group editor is applied first
+
 			if (editIndex >= 0)
 				ApplyDraft();
 
@@ -151,7 +147,7 @@ public partial class ProductEditorPage : ContentPage
 				throw new InvalidOperationException($"Enter a valid base price between ₱1.00 and ₱{InputGuard.MaxUnitPrice:N2}.");
 
 			item.Name = cleanName;
-			// The field is the dish description (HeroSubtitle, as in Figma); a new product also uses it as its card subtitle
+
 			item.HeroSubtitle = InputGuard.SanitizeText(SubtitleEntry.Text, InputGuard.MaxSubtitleLength);
 			if (item.Id == 0 || item.Subtitle == "")
 				item.Subtitle = item.HeroSubtitle;
@@ -186,20 +182,15 @@ public partial class ProductEditorPage : ContentPage
 		return 0m;
 	}
 
-	// ---------- Inputs ----------
-
 	private void OnFieldTextChanged(object sender, TextChangedEventArgs e)
 	{
 		UpdateFieldFont((Entry)sender);
 	}
 
-	// Figma: filled text is Medium, placeholder text Regular
 	private static void UpdateFieldFont(Entry entry)
 	{
 		entry.FontFamily = string.IsNullOrEmpty(entry.Text) ? "PoppinsRegular" : "PoppinsMedium";
 	}
-
-	// ---------- Available on POS toggle ----------
 
 	private async void OnAvailableClicked(object sender, EventArgs e)
 	{
@@ -225,8 +216,6 @@ public partial class ProductEditorPage : ContentPage
 			NewKnob.TranslationX = x;
 		}
 	}
-
-	// ---------- Category dropdown (inline list, not in Figma) ----------
 
 	private string CategoryName(int id)
 	{
@@ -307,8 +296,6 @@ public partial class ProductEditorPage : ContentPage
 		CategoryList.IsVisible = false;
 	}
 
-	// ---------- Allergens ----------
-
 	private void BuildAllergens()
 	{
 		bool isNew = ProductId == 0;
@@ -324,7 +311,7 @@ public partial class ProductEditorPage : ContentPage
 
 		for (int i = 0; i < chips.Count; i++)
 		{
-			// Rough chip width: ~6 per character (Medium 11) + 20 padding; start a new line when full
+
 			string text = i < allergens.Count ? allergens[i] + " ×" : "+ Add";
 			double chipWidth = text.Length * 6 + 20;
 			if (lineWidth > 0 && lineWidth + 6 + chipWidth > FlowWidth)
@@ -341,7 +328,6 @@ public partial class ProductEditorPage : ContentPage
 		AllergenFlow.IsVisible = AllergenFlow.Children.Count > 0;
 	}
 
-	// Warning-soft chip 25 high (padding 4,10), "Soy ×"; tapping removes it
 	private View MakeAllergenChip(string name, int index)
 	{
 		Grid chip = new Grid();
@@ -368,7 +354,6 @@ public partial class ProductEditorPage : ContentPage
 		return chip;
 	}
 
-	// Outline chip 27 high: "+ Add"
 	private View MakeAddChip()
 	{
 		Grid chip = new Grid { VerticalOptions = LayoutOptions.Start };
@@ -436,15 +421,13 @@ public partial class ProductEditorPage : ContentPage
 		AllergenEntry.Text = "";
 	}
 
-	// ---------- Option groups ----------
-
 	private void BuildGroups()
 	{
 		OptionsHeading.Text = groups.Count > 0 ? $"OPTIONS & ADD-ONS ({groups.Count})" : "OPTIONS & ADD-ONS";
 		bool empty = groups.Count == 0 && editIndex < 0;
 		EmptyCard.IsVisible = empty;
 		GroupList.IsVisible = !empty;
-		OptionsSection.Spacing = empty ? 8 : 10; // Add frame: gap 8 above the empty card
+		OptionsSection.Spacing = empty ? 8 : 10;
 
 		GroupList.Children.Clear();
 		draftLabelEntries.Clear();
@@ -473,10 +456,9 @@ public partial class ProductEditorPage : ContentPage
 		};
 	}
 
-	/// <summary>Group card (padding 14, gap 10): name + Single/Multi tag, edit/delete icons, then choice chips.</summary>
 	private Border MakeGroupCard(ProductGroupEdit group, int g)
 	{
-		// Header row 20: name SemiBold 13 + tag (gap 8); icons 14 (gap 10) on the right
+
 		HorizontalStackLayout left = new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center };
 		left.Children.Add(new Label
 		{
@@ -505,7 +487,6 @@ public partial class ProductEditorPage : ContentPage
 			}
 		});
 
-		// Icon buttons: 24 tap area around each 14 icon (margin -5 keeps the 14 + 10 + 14 layout)
 		ImageButton edit = new ImageButton
 		{
 			Source = "ic_edit_ink2.png",
@@ -543,14 +524,13 @@ public partial class ProductEditorPage : ContentPage
 		header.Children.Add(left);
 		header.Children.Add(icons);
 
-		// Choice chips 27 high (padding 4,9, radius 8, gap 6), wrapped into lines
 		VerticalStackLayout flow = new VerticalStackLayout { Spacing = 6 };
 		HorizontalStackLayout line = new HorizontalStackLayout { Spacing = 6 };
 		double lineWidth = 0;
 		foreach (var c in group.Choices)
 		{
 			string text = ChoiceText(c);
-			double chipWidth = text.Length * 5.7 + 20; // ~5.7 per character (11 px) + 18 padding + 2 stroke
+			double chipWidth = text.Length * 5.7 + 20;
 			if (lineWidth > 0 && lineWidth + 6 + chipWidth > ChipFlowWidth)
 			{
 				flow.Children.Add(line);
@@ -571,12 +551,11 @@ public partial class ProductEditorPage : ContentPage
 		return card;
 	}
 
-	// "Solo (Default)" or "Sharing +₱180"
 	private static string ChoiceText(MenuOptionChoices c)
 	{
 		if (c.IsDefault)
 			return $"{c.Label} (Default)";
-		if (c.PriceDelta > 0 && !c.Label.Contains("₱")) // seeded labels already carry their price
+		if (c.PriceDelta > 0 && !c.Label.Contains("₱"))
 			return $"{c.Label} +₱{c.PriceDelta:0.##}";
 		return c.Label;
 	}
@@ -651,10 +630,6 @@ public partial class ProductEditorPage : ContentPage
 		BuildGroups();
 	}
 
-	// ---------- Inline group editor (not in Figma) ----------
-
-	/// <summary>Editor card in the group card's look: name input, Single/Multi segmented control,
-	/// choice rows (label, price delta, Default marker for single groups, remove), "+ Add choice", Cancel / Done.</summary>
 	private Border MakeGroupEditor()
 	{
 		VerticalStackLayout stack = new VerticalStackLayout { Spacing = 10 };
@@ -668,11 +643,9 @@ public partial class ProductEditorPage : ContentPage
 			VerticalTextAlignment = TextAlignment.Center
 		});
 
-		// Group name
 		draftNameEntry = MakeEntry(draftName, "Group name (e.g. Spicy Level)", 13, InputGuard.MaxGroupNameLength);
 		stack.Children.Add(MakeInputBox(draftNameEntry, 40));
 
-		// Single / Multi segmented control (same as Settings' Default Order Type)
 		Grid segments = new Grid { HeightRequest = 27, ColumnSpacing = 2 };
 		segments.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
 		segments.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
@@ -687,7 +660,6 @@ public partial class ProductEditorPage : ContentPage
 			Content = segments
 		});
 
-		// Choices
 		stack.Children.Add(new Label
 		{
 			Text = draftMode == "single" ? "Choices (tap Default to pick the pre-selected one)" : "Choices",
@@ -702,7 +674,6 @@ public partial class ProductEditorPage : ContentPage
 		for (int i = 0; i < draftChoices.Count; i++)
 			stack.Children.Add(MakeChoiceRow(i));
 
-		// "+ Add choice" coral link
 		Grid addChoice = new Grid { HeightRequest = 17, HorizontalOptions = LayoutOptions.Start };
 		addChoice.Children.Add(new Label
 		{
@@ -718,7 +689,6 @@ public partial class ProductEditorPage : ContentPage
 		addChoice.Children.Add(addTap);
 		stack.Children.Add(addChoice);
 
-		// Cancel (outline) / Done (coral) pills, 36 high
 		Grid actions = new Grid { HeightRequest = 36, ColumnSpacing = 10 };
 		actions.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
 		actions.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
@@ -727,7 +697,7 @@ public partial class ProductEditorPage : ContentPage
 		stack.Children.Add(actions);
 
 		Border card = MakeCard();
-		card.Stroke = Res("CoralBorder"); // the open editor is outlined like a selected item
+		card.Stroke = Res("CoralBorder");
 		card.Content = stack;
 		return card;
 	}
@@ -749,7 +719,6 @@ public partial class ProductEditorPage : ContentPage
 		return entry;
 	}
 
-	// Input box like the form fields (radius 12, canvas, 1px stroke); 3 left because of the Windows Entry padding
 	private Border MakeInputBox(View content, double height)
 	{
 		return new Border
@@ -793,7 +762,6 @@ public partial class ProductEditorPage : ContentPage
 		segments.Children.Add(tap);
 	}
 
-	// One choice row (36): label input, price input, Default marker (single groups), remove
 	private Grid MakeChoiceRow(int i)
 	{
 		MenuOptionChoices c = draftChoices[i];
@@ -871,7 +839,6 @@ public partial class ProductEditorPage : ContentPage
 		grid.Children.Add(tap);
 	}
 
-	// Copies what was typed into the working copy (before the editor is rebuilt)
 	private void ReadDraftEntries()
 	{
 		if (draftNameEntry != null)
@@ -934,10 +901,9 @@ public partial class ProductEditorPage : ContentPage
 		}
 	}
 
-	/// <summary>Validates the editor and writes it into groups (a new group gets the default settings).</summary>
 	private void ApplyDraft()
 	{
-		// Validate raw price text before overwriting so negative/invalid deltas aren't silently turned into ₱0
+
 		for (int i = 0; i < draftChoices.Count && i < draftPriceEntries.Count; i++)
 		{
 			string rawLabel = InputGuard.SanitizeText(i < draftLabelEntries.Count ? draftLabelEntries[i].Text : "", InputGuard.MaxChoiceLabelLength);
@@ -982,7 +948,6 @@ public partial class ProductEditorPage : ContentPage
 		edit.Group.SelectionMode = draftMode;
 		edit.Group.IsRequired = draftMode == "single";
 
-		// Keep Summary / CartLabel / IsAvailable of choices that already existed (matched by label)
 		var newChoices = new List<MenuOptionChoices>();
 		foreach (var c in choices)
 		{
@@ -1002,7 +967,6 @@ public partial class ProductEditorPage : ContentPage
 		editIndex = -1;
 	}
 
-	// A single group has exactly one default (the first if none is marked); multi groups keep theirs
 	private static void FixDefaults(ProductGroupEdit edit)
 	{
 		if (edit.Group.SelectionMode != "single" || edit.Choices.Count == 0)
@@ -1022,7 +986,7 @@ public partial class ProductEditorPage : ContentPage
 	}
 
 #if DEBUG
-	// Design comparison only (DebugScreens): put the page in the given state.
+
 	public Task DebugShow(string state)
 	{
 		return Task.CompletedTask;

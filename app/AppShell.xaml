@@ -8,12 +8,11 @@
     Shell.NavBarIsVisible="False"
     Shell.FlyoutBehavior="Disabled">
 
-    <!-- Login is first, so the app opens on it. The bottom-bar tabs switch with GoToAsync("//home"), "//history", "//settings". -->
     <ShellContent ContentTemplate="{DataTemplate pages:LoginPage}" Route="login" />
     <ShellContent ContentTemplate="{DataTemplate pages:HomePage}" Route="home" />
     <ShellContent ContentTemplate="{DataTemplate pages:OrderHistoryPage}" Route="history" />
     <ShellContent ContentTemplate="{DataTemplate pages:SettingsPage}" Route="settings" />
-    <!-- Admin panel (signed in as an Admin): bottom-bar tabs "//admin-products", "//admin-revenue", "//admin-cashiers" -->
+
     <ShellContent ContentTemplate="{DataTemplate pages:AdminProductsPage}" Route="admin-products" />
     <ShellContent ContentTemplate="{DataTemplate pages:AdminRevenuePage}" Route="admin-revenue" />
     <ShellContent ContentTemplate="{DataTemplate pages:AdminCashiersPage}" Route="admin-cashiers" />
