@@ -6,7 +6,6 @@
              NavigatedTo="OnNavigatedTo">
 
     <ContentPage.Resources>
-        <!-- Transparent Button laid over a visual so the visual can be tapped -->
         <Style x:Key="TapArea" TargetType="Button">
             <Setter Property="BackgroundColor" Value="Transparent" />
             <Setter Property="BorderWidth" Value="0" />
@@ -16,16 +15,9 @@
     </ContentPage.Resources>
 
     <Grid>
-        <!-- Light Mode LowPoly Food Pattern: fills the whole 411 x 823 frame -->
         <Image Source="pattern_lowpoly_light.jpg" Aspect="AspectFill" />
-
-        <!-- Frame: vertical, padding 44/20/26/20, centred. The two spacer rows share the free space. -->
         <Grid Padding="20,44,20,26" RowDefinitions="*,149,26,Auto,*,50.5">
-
-            <!-- ===== Brand Hero (gap 10) ===== -->
             <VerticalStackLayout Grid.Row="1" Spacing="10" HorizontalOptions="Center">
-
-                <!-- Funka Brand Emblem: 74 circle, glass-strong, default border, Elevation shadow, dish 52 -->
                 <Border WidthRequest="74" HeightRequest="74" HorizontalOptions="Center"
                         BackgroundColor="{StaticResource BgGlassStrong}" Stroke="{StaticResource BorderDefault}"
                         StrokeThickness="1" StrokeShape="RoundRectangle 37" Shadow="{StaticResource Elevation}">
@@ -33,9 +25,7 @@
                            HorizontalOptions="Center" VerticalOptions="Center" />
                 </Border>
 
-                <!-- Brand Name Stack (gap 2) -->
-                <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
-                    <!-- "Funka" Bold 30 + 中国菜 16 on one baseline (gap 8); 中国菜 box sits at y 17 -->
+                <VerticalStackLayout Spacing="2" HorizontalOptions="Center">    
                     <HorizontalStackLayout Spacing="8" HeightRequest="45" HorizontalOptions="Center">
                         <Label Text="Funka" FontFamily="PoppinsBold" FontSize="30" HeightRequest="45" Padding="0,2,0,0"
                                TextColor="{StaticResource Coral}" VerticalOptions="Start" />
@@ -47,13 +37,10 @@
                 </VerticalStackLayout>
             </VerticalStackLayout>
 
-            <!-- ===== Login Glass Card (r24, padding 24/22, gap 18). No background blur in MAUI. ===== -->
             <Border x:Name="LoginCard" Grid.Row="3" Padding="22,24,22,24"
                     BackgroundColor="{StaticResource BgGlassStrong}" Stroke="{StaticResource BorderDefault}"
                     StrokeThickness="1" StrokeShape="RoundRectangle 24" Shadow="{StaticResource Glass}">
                 <VerticalStackLayout Spacing="18">
-
-                    <!-- Card Heading (gap 3) -->
                     <VerticalStackLayout Spacing="3">
                         <Label Text="Staff Sign In" FontFamily="PoppinsSemiBold" FontSize="18" HeightRequest="27"
                                TextColor="{StaticResource InkPrimary}" />
@@ -61,15 +48,10 @@
                                FontSize="12" HeightRequest="18" TextColor="{StaticResource InkSecondary}" />
                     </VerticalStackLayout>
 
-                    <!-- Form Fields (gap 14) -->
                     <VerticalStackLayout Spacing="14">
-
-                        <!-- Employee ID Field (gap 6) -->
                         <VerticalStackLayout Spacing="6">
                             <Label Text="Employee ID" FontFamily="PoppinsMedium" FontSize="12" HeightRequest="18"
                                    TextColor="{StaticResource InkPrimary}" />
-                            <!-- Input 46 high, r12, padding 0/14; icon 17, gap 10.
-                                 The Windows Entry has 11 of its own left padding, so its column starts 11 earlier. -->
                             <Border HeightRequest="46" BackgroundColor="{StaticResource BgCanvas}"
                                     Stroke="{StaticResource BorderDefault}" StrokeThickness="1"
                                     StrokeShape="RoundRectangle 12" Padding="14,0,14,0">
@@ -77,7 +59,7 @@
                                     <Image Source="ic_idbadge_muted.png" WidthRequest="17" HeightRequest="17"
                                            VerticalOptions="Center" />
                                     <Entry x:Name="IdEntry" Grid.Column="1" Margin="-1,0,0,0"
-                                           Placeholder="e.g. 123456" FontFamily="PoppinsRegular" FontSize="13"
+                                           Placeholder="Enter Employee ID" FontFamily="PoppinsRegular" FontSize="13"
                                            PlaceholderColor="{StaticResource InkMuted}" TextColor="{StaticResource InkPrimary}"
                                            Keyboard="Numeric" MaxLength="12" TextChanged="OnIdTextChanged"
                                            VerticalOptions="Center" Completed="OnIdCompleted" />

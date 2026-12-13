@@ -456,7 +456,7 @@
                 <Label Text="Privacy Notice" FontFamily="PoppinsSemiBold" FontSize="15"
                        HeightRequest="23" VerticalTextAlignment="Center" />
                 <Label Text="Orders and shift activity are stored locally on this terminal in accordance with the Philippine Data Privacy Act of 2012 (RA 10173)."
-                       FontSize="12" LineHeight="1.58" HeightRequest="57"
+                       FontSize="12" LineHeight="1.58" VerticalOptions="Fill"
                        TextColor="{StaticResource InkSecondary}" />
             </VerticalStackLayout>
 

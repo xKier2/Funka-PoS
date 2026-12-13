@@ -21,7 +21,7 @@ public partial class LoginPage : ContentPage
 	{
 		PasswordEntry.Text = "";
 		LoginCard.Opacity = 0;
-		await LoginCard.FadeTo(1, Motion.Dissolve);
+		await LoginCard.FadeToAsync(1, Motion.Dissolve);
 	}
 
 	// Allow digits 0-9 only in Employee ID (blocks letters & special characters as typed/pasted).

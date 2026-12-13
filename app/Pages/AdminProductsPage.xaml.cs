@@ -139,7 +139,7 @@ public partial class AdminProductsPage : ContentPage
 			Border track = (Border)((Grid)button.Parent).Children[0];
 			BoxView knob = (BoxView)track.Content;
 			track.BackgroundColor = Res(on ? "Success" : "BorderStrong");
-			await knob.TranslateTo(on ? KnobTravel : 0, 0, Motion.ChipSelect, Motion.InOut);
+			await knob.TranslateToAsync(on ? KnobTravel : 0, 0, Motion.ChipSelect, Motion.InOut);
 
 			await App.Db.SetProductAvailable(card.Id, on);
 		}
